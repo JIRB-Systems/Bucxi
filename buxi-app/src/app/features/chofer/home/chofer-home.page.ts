@@ -1118,7 +1118,11 @@ export class ChoferHomePage implements OnInit, OnDestroy {
             await toast.present();
             return false;
           }
-          await this.startTracking();
+          // El diálogo se cierra ya y el viaje arranca después. Antes quedaba
+          // abierto mientras hablaba con el servidor; el chofer volvía a tocar
+          // "Iniciar ruta" y cada toque abría un viaje nuevo (el 2 dic quedaron
+          // tres en el mismo segundo).
+          void this.startTracking();
           return true;
         }},
       ],
@@ -1129,6 +1133,9 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   // `retomar`: el viaje que quedó abierto (ver revisarViajeAbierto). Se sigue
   // ese mismo en vez de abrir otro.
   private async startTracking(retomar?: Viaje) {
+    // Un segundo llamado mientras corre el primero abriría otro viaje y otro
+    // envío de GPS en paralelo.
+    if (this.tracking) return;
     this.tracking = true;
     this.refrescarBusPropio();
     this.setRouteVisible(true);
@@ -1176,6 +1183,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     this.segmentStartTime = Date.now();
 
     await this.sendLocation();
+    if (this.trackingInterval) clearInterval(this.trackingInterval);
     this.trackingInterval = setInterval(() => this.enviarSiToca(), 500);
     await this.iniciarGpsFondo();
     this.entrarEnManejo();
