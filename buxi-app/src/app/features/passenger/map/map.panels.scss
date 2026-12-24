@@ -1,71 +1,10 @@
-// ---- PANEL FLOTANTE DE LISTAS (Rutas / Favoritos / Alertas / Lugares) ----
-// Hoja anclada entre la barra superior y el dock inferior: así el título y
-// el buscador quedan siempre en la misma posición cómoda arriba, aunque la
-// lista quede vacía o muestre "Sin resultados".
-.sheet-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 1400;
-  background: rgba(4, 10, 20, 0.42);
-  opacity: 0; visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
-  &.open { opacity: 1; visibility: visible; }
-}
-
-.list-panel {
-  position: absolute;
-  left: 12px; right: 12px;
-  top: calc(env(safe-area-inset-top, 20px) + 76px);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bx-dock-alto, 64px) + 14px);
-  z-index: 1450;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 0 6px;
-  border-radius: 24px;
-  background: var(--bx-glass-strong);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 16px 48px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.08);
-
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(24px) scale(0.98);
-  transition:
-    opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0.3s;
-
-  &.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
-}
-
-.lp-grip {
-  width: 38px; height: 4px;
-  background: rgba(255,255,255,0.22);
-  border-radius: 2px;
-  margin: 0 auto 10px;
-  flex-shrink: 0;
-}
-
-.lp-head {
-  display: flex; align-items: center;
-  padding: 0 18px 10px;
-  flex-shrink: 0;
-
-  h2 {
-    flex: 1; margin: 0;
-    font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -0.3px;
-  }
-  ion-icon { font-size: 22px; color: var(--bx-text-3); cursor: pointer; }
-}
-
 .lp-search {
   display: flex; align-items: center; gap: 9px;
   margin: 0 14px 10px;
   padding: 0 14px;
   height: 40px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.07);
+  background: rgba(var(--pj-velo), 0.07);
   border: 1px solid var(--bx-line);
   flex-shrink: 0;
 
@@ -74,7 +13,7 @@
   input {
     flex: 1; min-width: 0;
     background: none; border: none; outline: none;
-    font-size: 14px; color: #fff; font-family: inherit;
+    font-size: 14px; color: var(--bx-text); font-family: inherit;
     &::placeholder { color: var(--bx-text-3); }
   }
 }
@@ -88,9 +27,9 @@
   // primer elemento de la lista, el borde superior del scroll la recorta.
   padding: 9px 10px 8px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.18) transparent;
+  scrollbar-color: rgba(var(--pj-velo), 0.18) transparent;
   &::-webkit-scrollbar { width: 6px; }
-  &::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 3px; }
+  &::-webkit-scrollbar-thumb { background: rgba(var(--pj-velo), 0.18); border-radius: 3px; }
 }
 
 .lp-row {
@@ -100,7 +39,7 @@
   cursor: pointer;
   transition: background 0.16s ease;
 
-  &:active { background: rgba(255,255,255,0.08); }
+  &:active { background: rgba(var(--pj-velo), 0.08); }
 
   .lp-info {
     flex: 1; min-width: 0;
@@ -122,7 +61,7 @@
       text-overflow: ellipsis;
     }
 
-    strong { font-size: 14px; color: #fff; font-weight: 700; }
+    strong { font-size: 14px; color: var(--bx-text); font-weight: 700; }
     .lp-trip { font-size: 12px; color: var(--bx-text-2); }
     .lp-empresa { font-size: 11px; color: var(--bx-text-3); font-weight: 600; }
   }
@@ -139,7 +78,7 @@
   color: inherit;
   position: relative;
   max-width: 100%;
-  background: linear-gradient(135deg, rgba(255,176,32,0.09), rgba(255,255,255,0.03));
+  background: linear-gradient(135deg, rgba(255,176,32,0.09), rgba(var(--pj-velo), 0.03));
   border: 1px solid rgba(255,176,32,0.28);
   transition: background 0.16s ease;
 
@@ -171,7 +110,7 @@
 
     strong {
       display: block;
-      font-size: 14px; font-weight: 700; color: #fff;
+      font-size: 14px; font-weight: 700; color: var(--bx-text);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .lp-trip {
@@ -205,7 +144,7 @@
   flex-shrink: 0;
   margin: 0 14px 10px;
   padding: 4px;
-  background: rgba(255,255,255,0.05);
+  background: rgba(var(--pj-velo), 0.05);
   border-radius: 12px;
 
   button {
@@ -222,7 +161,7 @@
 
     ion-icon { font-size: 15px; }
 
-    &.on { background: rgba(255,255,255,0.1); color: #fff; }
+    &.on { background: rgba(var(--pj-velo), 0.1); color: var(--bx-text); }
   }
 }
 
@@ -231,7 +170,7 @@
 .lp-empresa-logo {
   width: 36px; height: 36px; flex-shrink: 0;
   border-radius: 10px;
-  background: rgba(255,255,255,0.07);
+  background: rgba(var(--pj-velo), 0.07);
   display: grid; place-items: center;
   overflow: hidden;
 
@@ -251,7 +190,7 @@
   padding: 0 4px;
   border-radius: 999px;
   background: var(--bx-danger);
-  color: #fff;
+  color: var(--bx-text);
   font-size: 11px; font-weight: 800; line-height: 16px;
   text-align: center;
   box-shadow: 0 0 0 2px rgba(8, 16, 30, 0.9);
@@ -277,7 +216,7 @@
 
     // A diferencia de .lp-row, acá el título SÍ puede ocupar dos líneas: un
     // aviso recortado con puntos suspensivos no se entiende.
-    strong { font-size: 14px; color: #fff; font-weight: 700; line-height: 1.3; }
+    strong { font-size: 14px; color: var(--bx-text); font-weight: 700; line-height: 1.3; }
   }
 
   .lp-notif-tag {
@@ -317,8 +256,8 @@
     padding: 8px 20px;
     border: none;
     border-radius: 999px;
-    background: rgba(255,255,255,0.1);
-    color: #fff;
+    background: rgba(var(--pj-velo), 0.1);
+    color: var(--bx-text);
     font-size: 13px; font-weight: 700;
     cursor: pointer;
   }
@@ -332,8 +271,6 @@
   inset: 0;
   z-index: 1600;
   background: rgba(4, 10, 20, 0.5);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s ease, visibility 0.3s ease;
@@ -357,8 +294,6 @@
   flex-direction: column;
   padding: calc(env(safe-area-inset-top, 20px) + 18px) 0 calc(env(safe-area-inset-bottom, 0px) + 18px);
   background: var(--bx-glass-strong);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
   border-left: 1px solid var(--bx-line);
   box-shadow: -14px 0 40px rgba(0,0,0,0.45);
   transform: translateX(100%);
@@ -384,7 +319,7 @@
   border-radius: 50%;
   overflow: hidden;
   display: grid; place-items: center;
-  background: rgba(255,255,255,0.09);
+  background: rgba(var(--pj-velo), 0.09);
   border: 1px solid var(--bx-line-strong);
 
   position: relative;
@@ -400,7 +335,7 @@
   display: flex; flex-direction: column; gap: 2px;
 
   strong {
-    font-size: 15px; color: #fff; font-weight: 700;
+    font-size: 15px; color: var(--bx-text); font-weight: 700;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   span {
@@ -408,8 +343,6 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 }
-
-.pp-close { font-size: 22px; color: var(--bx-text-2); cursor: pointer; flex-shrink: 0; }
 
 .pp-links {
   flex: 1;
@@ -432,7 +365,7 @@
   cursor: pointer;
   transition: background 0.16s ease;
 
-  &:active { background: rgba(255,255,255,0.07); }
+  &:active { background: rgba(var(--pj-velo), 0.07); }
 
   ion-icon { font-size: 20px; color: var(--bx-text-3); flex-shrink: 0; }
   span { flex: 1; font-size: 14px; color: var(--bx-text); font-weight: 500; }
@@ -443,7 +376,7 @@
 .pp-switch {
   width: 40px; height: 23px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.13);
+  background: rgba(var(--pj-velo), 0.13);
   border: 1px solid var(--bx-line);
   flex-shrink: 0;
   position: relative;
@@ -480,7 +413,7 @@
   gap: 3px;
   padding: 3px;
   border-radius: 11px;
-  background: rgba(255,255,255,0.07);
+  background: rgba(var(--pj-velo), 0.07);
   border: 1px solid var(--bx-line);
 
   button {
@@ -498,7 +431,7 @@
 
     &.on {
       background: linear-gradient(145deg, var(--bx-green-bright), var(--bx-green-deep));
-      color: #fff;
+      color: var(--bx-text);
     }
 
     &:focus-visible { outline: 2px solid var(--bx-green-bright); outline-offset: 2px; }
@@ -511,7 +444,7 @@
   margin: 2px 0 10px;
   padding: 14px 12px;
   border-radius: 14px;
-  background: rgba(255,255,255,0.05);
+  background: rgba(var(--pj-velo), 0.05);
   border: 1px solid var(--bx-line);
 
   label {
@@ -524,9 +457,9 @@
     height: 38px;
     padding: 0 12px;
     border-radius: 10px;
-    background: rgba(255,255,255,0.07);
+    background: rgba(var(--pj-velo), 0.07);
     border: 1px solid var(--bx-line);
-    color: #fff; font-size: 14px; font-family: inherit;
+    color: var(--bx-text); font-size: 14px; font-family: inherit;
     outline: none;
     transition: border-color 0.16s ease;
     &:focus { border-color: rgba(0, 224, 106, 0.55); }
@@ -544,7 +477,7 @@
   border-radius: 999px;
   font-size: 12px; font-weight: 600; font-family: inherit;
   color: var(--bx-text-2);
-  background: rgba(255,255,255,0.06);
+  background: rgba(var(--pj-velo), 0.06);
   border: 1px solid var(--bx-line);
   cursor: pointer;
   transition: all 0.16s ease;
@@ -568,10 +501,10 @@
     position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
     display: grid; place-items: center;
     background: rgba(0,0,0,0.55);
-    ion-icon { font-size: 12px; color: #fff; }
-    ion-spinner { width: 12px; height: 12px; color: #fff; }
+    ion-icon { font-size: 12px; color: var(--bx-text); }
+    ion-spinner { width: 12px; height: 12px; color: var(--bx-text); }
   }
-  &:focus-within { outline: 2px solid rgba(255,255,255,0.7); outline-offset: 2px; }
+  &:focus-within { outline: 2px solid rgba(var(--pj-velo), 0.7); outline-offset: 2px; }
 }
 .pp-avatar-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 

@@ -13,8 +13,6 @@
   padding: 8px 8px 8px 10px;
   border-radius: 16px;
   background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
   border: 1px solid var(--bx-line-strong);
   box-shadow: var(--bx-shadow-1);
   color: var(--bx-text);
@@ -27,9 +25,9 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  color: #fff;
+  color: var(--bx-text);
   font-size: 18px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(var(--pj-velo), 0.25);
 }
 
 .ab-txt {

@@ -1,0 +1,51 @@
+// Rutas, Favoritos, Alertas, el buscador de lugares, el perfil y los ajustes.
+// En el teléfono son páginas enteras con las pestañas de abajo a la vista: se
+// salta de una a otra sin cerrar nada. En escritorio ocupan el panel lateral.
+
+.list-panel {
+  position: absolute;
+  inset: 0 0 calc(var(--bx-dock-alto) + env(safe-area-inset-bottom, 0px));
+  z-index: 1450;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 0 0;
+  background: var(--bx-bg-1);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 0.2s var(--bx-ease), transform 0.2s var(--bx-ease), visibility 0.2s;
+
+  &.open { opacity: 1; visibility: visible; transform: none; }
+  &.sin-dock { bottom: 0; }
+}
+
+.lp-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 8px 16px;
+
+  h2 {
+    flex: 1; margin: 0;
+    font: 500 28px/1.25 var(--bx-font-display);
+    text-transform: uppercase;
+    color: var(--bx-text);
+  }
+}
+
+.pp-close {
+  flex: none;
+  width: 44px; height: 44px;
+  padding: 0; border: 0;
+  border-radius: 12px;
+  display: grid; place-items: center;
+  background: transparent;
+  color: var(--bx-text-2);
+  cursor: pointer;
+  ion-icon { font-size: 24px; }
+  &:hover { background: var(--bx-bg-3); }
+}
+
+@media (max-width: 899px) {
+  .profile-panel { width: 100%; }
+}

@@ -5,7 +5,7 @@
   overflow-y: auto;
   padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.18) transparent;
+  scrollbar-color: rgba(var(--pj-velo), 0.18) transparent;
 }
 
 .ay-titulo {
@@ -29,11 +29,11 @@
     padding: 13px 14px;
     border: 0; background: transparent;
     font: inherit; font-size: 14px; font-weight: 600; text-align: left;
-    color: #fff;
+    color: var(--bx-text);
     cursor: pointer;
     span { flex: 1; }
     ion-icon { color: var(--bx-text-3); flex: none; }
-    &:focus-visible { outline: 2px solid rgba(255,255,255,0.7); outline-offset: -2px; }
+    &:focus-visible { outline: 2px solid rgba(var(--pj-velo), 0.7); outline-offset: -2px; }
   }
 
   p {
@@ -55,9 +55,9 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(255,255,255,0.07);
+  background: rgba(var(--pj-velo), 0.07);
   border: 1px solid var(--bx-line);
-  color: #fff; font: inherit; font-size: 14px;
+  color: var(--bx-text); font: inherit; font-size: 14px;
   outline: none;
   resize: vertical;
   &:focus { border-color: rgba(0, 224, 106, 0.55); }
@@ -78,13 +78,13 @@ select.ay-campo { height: 42px; padding: 0 10px; }
   & + & { margin-top: 8px; }
 
   p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--bx-text-2); white-space: pre-line; }
-  .ay-resp { color: #fff; b { color: var(--bx-green-bright); font-weight: 700; } }
+  .ay-resp { color: var(--bx-text); b { color: var(--bx-green-bright); font-weight: 700; } }
   small { display: block; margin-top: 8px; font-size: 11px; color: var(--bx-text-3); }
 }
 
 .ay-msj-cab {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  strong { font-size: 13px; color: #fff; }
+  strong { font-size: 13px; color: var(--bx-text); }
 }
 
 .ay-estado {
@@ -93,7 +93,7 @@ select.ay-campo { height: 42px; padding: 0 10px; }
   border-radius: var(--bx-r-pill);
   font-size: 11px; font-weight: 700;
   color: var(--bx-text-2);
-  background: rgba(255,255,255,0.08);
+  background: rgba(var(--pj-velo), 0.08);
   &--hecho { color: var(--bx-green-bright); background: var(--bx-green-soft); }
 }
 
@@ -109,7 +109,7 @@ select.ay-campo { height: 42px; padding: 0 10px; }
   border-bottom: 1px solid var(--bx-line);
   cursor: pointer;
   transition: background 0.16s ease;
-  &:active, &:hover { background: rgba(255,255,255,0.04); }
+  &:active, &:hover { background: rgba(var(--pj-velo), 0.04); }
 }
 
 .mv-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -118,11 +118,11 @@ select.ay-campo { height: 42px; padding: 0 10px; }
   padding: 2px 8px;
   border-radius: var(--bx-r-pill);
   font-size: 11px; font-weight: 700;
-  color: var(--bx-text-2); background: rgba(255,255,255,0.08);
+  color: var(--bx-text-2); background: rgba(var(--pj-velo), 0.08);
   &.hecho { color: var(--bx-green-bright); background: var(--bx-green-soft); }
 }
 
-.mv-destino { display: block; margin-top: 6px; font-size: 15px; color: #fff; }
+.mv-destino { display: block; margin-top: 6px; font-size: 15px; color: var(--bx-text); }
 
 .mv-rutas {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
@@ -146,7 +146,7 @@ select.ay-campo { height: 42px; padding: 0 10px; }
   color: var(--bx-text-3);
   font-size: 16px;
   cursor: pointer;
-  &:hover { background: rgba(255,255,255,0.08); color: var(--bx-text); }
+  &:hover { background: rgba(var(--pj-velo), 0.08); color: var(--bx-text); }
 }
 
 // ---- Instalar la app ----
@@ -158,8 +158,6 @@ select.ay-campo { height: 42px; padding: 0 10px; }
   border-radius: 16px;
   background: rgba(10, 22, 40, 0.86);
   border: 1px solid var(--bx-line-strong);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 
   > img { width: 34px; height: 34px; border-radius: 9px; flex: none; }
 
@@ -168,7 +166,7 @@ select.ay-campo { height: 42px; padding: 0 10px; }
     display: flex; flex-direction: column; align-items: flex-start;
     padding: 0; border: 0; background: transparent;
     font: inherit; text-align: left; cursor: pointer;
-    strong { font-size: 13px; color: #fff; }
+    strong { font-size: 13px; color: var(--bx-text); }
     span { font-size: 12px; color: var(--bx-text-2); }
   }
 
@@ -200,7 +198,7 @@ select.ay-campo { height: 42px; padding: 0 10px; }
     padding: 12px 0;
     & + li { border-top: 1px solid var(--bx-line); }
     div { display: flex; flex-direction: column; gap: 2px; }
-    strong { font-size: 14px; color: #fff; }
+    strong { font-size: 14px; color: var(--bx-text); }
     span:not(.in-ic) { font-size: 13px; color: var(--bx-text-2); line-height: 1.4; }
   }
 }
@@ -216,5 +214,5 @@ select.ay-campo { height: 42px; padding: 0 10px; }
 }
 
 // ---- Ficha de parada: terminal y "Cómo llegar" ----
-.ps-ic--terminal { background: #2f6fe0; color: #fff; }
+.ps-ic--terminal { background: #2f6fe0; color: var(--bx-text); }
 .ps-llegar { margin-top: 12px; }

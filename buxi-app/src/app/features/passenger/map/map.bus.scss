@@ -13,57 +13,6 @@
   &--perdida  { color: var(--bx-danger); background: rgba(255, 82, 82, 0.14); }
 }
 
-.sheet-route {
-  flex-wrap: wrap;
-  // El chip ya dice el nombre de la ruta; al lado, hacia dónde va.
-  .bs-hacia {
-    display: inline-flex; align-items: center; gap: 4px;
-    flex: 1; min-width: 0;
-    color: var(--bx-text); font-weight: 700;
-    ion-icon { flex: none; font-size: 14px; color: var(--bx-text-3); }
-    // El recorte va en el texto, al final: con el ícono adentro del mismo
-    // renglón se cortaba por el principio ("acia Terminal...").
-    span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
-  }
-}
-
-.bs-llegada {
-  display: flex; flex-direction: column; gap: 2px;
-  margin-top: 10px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--bx-green-soft);
-  border: 1px solid rgba(0, 200, 83, 0.3);
-
-  .bs-label { font-size: 12px; font-weight: 700; color: var(--bx-green-bright); }
-  strong {
-    font-family: var(--bx-font-display);
-    font-size: 34px; line-height: 1.05; font-weight: 500; color: #fff;
-    text-transform: uppercase; letter-spacing: 0.005em;
-    font-variant-numeric: tabular-nums;
-  }
-  small { font-size: 12px; color: var(--bx-text-2); line-height: 1.4; }
-
-  // Sin señal en vivo el número deja de ser protagonista: es una estimación.
-  &--duda {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: var(--bx-line-strong);
-    .bs-label { color: var(--bx-text-3); }
-    strong { font-size: 26px; color: var(--bx-text); }
-  }
-}
-
-.sg-cell--ancha { flex: 2; min-width: 0; strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
-.sg-sub { font-size: 12px; color: var(--bx-text-3); }
-.sg-gps {
-  display: inline-flex; align-items: center; gap: 6px;
-  .pulse-dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: var(--bx-green-bright);
-    animation: live-pulse 1.8s ease-out infinite;
-  }
-}
-
 // Seguir (lo principal) y compartir, lado a lado.
 .bs-acciones {
   display: flex; gap: 8px;
@@ -101,18 +50,6 @@
   &::after { content: ''; position: absolute; inset: -12px -40px; }
 }
 
-.bus-sheet.chica {
-  .sheet-route, .sheet-modelo, .sheet-grid, .sheet-updated, .sheet-calificar { display: none; }
-  .bs-llegada {
-    flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;
-    margin-top: 8px; padding: 8px 12px;
-    strong { font-size: 20px; }
-    small { flex-basis: 100%; }
-  }
-  .bs-acciones { margin-top: 10px; }
-  .follow-btn, .share-btn { --bx-btn-h: 44px; font-size: 14px; }
-}
-
 // Mientras el dedo está en el mapa siguiendo un bus, la ficha baja y se
 // esconde; al soltar, vuelve (ver engancharGestosSeguimiento).
 .bus-sheet.following { transition: transform 0.28s ease, opacity 0.22s ease; }
@@ -132,9 +69,6 @@
   opacity: 0;
   pointer-events: none;
 }
-// Entre la flechita y la X: las dos juntas, sin separarse.
-.sheet-bajar { margin-right: -4px; }
-
 .ficha-pestana {
   position: absolute;
   left: 50%; transform: translateX(-50%);
@@ -146,8 +80,6 @@
   border-radius: var(--bx-r-pill);
   border: 1px solid var(--bx-line-strong);
   background: var(--bx-glass-strong);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
   box-shadow: var(--bx-shadow-2);
   color: var(--bx-text);
   font: inherit; font-size: 14px; font-weight: 600;

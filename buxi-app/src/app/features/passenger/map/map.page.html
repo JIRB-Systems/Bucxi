@@ -1,4 +1,4 @@
-<ion-content [fullscreen]="true" class="map-content" [scrollY]="false" [class.light-map]="!darkMode" [class.panel-escondido]="panelEscondido">
+<ion-content [fullscreen]="true" class="map-content" [scrollY]="false" [class.light-map]="!darkMode" [class.panel-escondido]="panelEscondido" [class.con-viaje]="!!viaje && !activeRuta">
 
   <div id="map"></div>
 
@@ -16,16 +16,16 @@
       <img class="dt-word" src="assets/brand/buxci-logo.svg" alt="Buxci" />
     </div>
 
-    <div class="dt-search" (click)="openSearch()">
-      <ion-icon name="search-outline"></ion-icon>
+    <button type="button" class="dt-search" (click)="openSearch()">
+      <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
       <span [class.con-destino]="!!viaje">{{ viaje ? viaje.destino.nombre : '¿A dónde vas?' }}</span>
-    </div>
+    </button>
 
     <div class="dt-actions">
-      <div class="dt-profile" (click)="toggleProfilePanel()" title="Tu perfil">
-        <ion-icon name="person"></ion-icon>
+      <button type="button" class="dt-profile" (click)="toggleProfilePanel()" title="Tu perfil" aria-label="Tu perfil">
+        <ion-icon name="person" aria-hidden="true"></ion-icon>
         <img *ngIf="avatarUrl as url" [src]="url" alt="" class="av-photo" />
-      </div>
+      </button>
     </div>
   </div>
 
@@ -45,10 +45,10 @@
       </div>
 
       <div class="ds-clear-row" *ngIf="selectedEmpresaId">
-        <span (click)="clearEmpresaRoutes()">Quitar del mapa</span>
+        <button type="button" (click)="clearEmpresaRoutes()">Quitar del mapa</button>
       </div>
       <div class="empresa-row" *ngFor="let x of empresasCercanas; trackBy: trackEmpresa"
-           [class.active]="selectedEmpresaId === x.empresa.id" (click)="selectEmpresaFromSidebar(x.empresa)">
+           [class.active]="selectedEmpresaId === x.empresa.id" (click)="selectEmpresaFromSidebar(x.empresa)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && selectEmpresaFromSidebar(x.empresa)">
         <div class="empresa-logo">
           <img *ngIf="x.empresa.logo_url" [src]="x.empresa.logo_url" alt="" />
           <ion-icon *ngIf="!x.empresa.logo_url" name="business"></ion-icon>
@@ -68,7 +68,7 @@
         <ng-container *ngTemplateOutlet="tplSeguir; context: { $implicit: x.empresa }"></ng-container>
       </div>
       <div class="ds-empty" *ngIf="empresas.length === 0">Sin empresas disponibles</div>
-      <div class="ds-link" (click)="openPanel('rutas')">Ver todas las rutas <ion-icon name="chevron-forward"></ion-icon></div>
+      <button type="button" class="ds-link" (click)="openPanel('rutas')">Ver todas las rutas <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon></button>
     </div>
 
     <div class="ds-section ds-route" *ngIf="activeRuta">
@@ -97,6 +97,7 @@
 
     <!-- El viaje que se está armando: las opciones para llegar al destino. -->
     <div class="ds-section ds-viaje" *ngIf="viaje && !activeRuta">
+      <ng-container *ngTemplateOutlet="tplDesdeHasta"></ng-container>
       <ng-container *ngTemplateOutlet="tplViaje"></ng-container>
     </div>
 
@@ -119,35 +120,26 @@
     </div>
   </aside>
 
-  <!-- Tirador para reabrir el menu. Solo aparece cuando esta cerrado, para no
-       competir con el propio panel. -->
-  <button class="sidebar-handle" *ngIf="!sidebarOpen && !selectedBus && !paradaAbierta && !activeRuta && !viaje" (click)="toggleSidebar()" aria-label="Ver empresas">
-    <ion-icon name="business"></ion-icon>
-  </button>
-
-  <!-- ====== TOPBAR: logo · buscador · perfil ====== -->
+  <!-- ====== ARRIBA (teléfono): empresas · buses en vivo · perfil ======
+       El buscador no está acá: va en la hoja de abajo, donde llega el pulgar.
+       Con un viaje armado, este lugar es el Desde y Hasta. -->
   <div class="top-overlay">
-    <div class="topbar" *ngIf="!activeRuta">
-      <div class="tb-logo">
-        <img src="assets/brand/buxci-mark.svg" alt="Buxci" />
-      </div>
-      <!-- La pregunta es corta a propósito: entra entera en cualquier teléfono.
-           Con un destino elegido, el buscador lo muestra. -->
-      <button type="button" class="tb-search" (click)="openSearch()">
-        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
-        <div class="tb-q">
-          <span [class.con-destino]="!!viaje">{{ viaje ? viaje.destino.nombre : '¿A dónde vas?' }}</span>
-          <!-- Solo cuando el viaje sale de otro lugar que no es donde está la
-               persona: "Desde tu ubicación" no aportaba nada. -->
-          <small *ngIf="viaje?.origen as origen">Desde {{ origen.nombre }}</small>
-        </div>
+    <div class="topbar" *ngIf="!activeRuta && !viaje">
+      <button type="button" class="tb-empresas" (click)="toggleSidebar()" aria-label="Ver empresas" [attr.aria-expanded]="sidebarOpen">
+        <img src="assets/brand/buxci-mark.svg" alt="" />
+        <span>Empresas</span>
       </button>
+      <ng-container *ngTemplateOutlet="tplVivo"></ng-container>
       <!-- El ícono va siempre debajo y la foto encima: si la foto no carga,
            queda el ícono en vez de un círculo vacío. -->
-      <div class="tb-profile" (click)="toggleProfilePanel()">
-        <ion-icon name="person"></ion-icon>
+      <button type="button" class="tb-profile" (click)="toggleProfilePanel()" aria-label="Tu perfil">
+        <ion-icon name="person" aria-hidden="true"></ion-icon>
         <img *ngIf="avatarUrl as url" [src]="url" alt="" class="av-photo" />
-      </div>
+      </button>
+    </div>
+
+    <div class="od-arriba" *ngIf="viaje && !activeRuta">
+      <ng-container *ngTemplateOutlet="tplDesdeHasta"></ng-container>
     </div>
 
     <!-- iPhone sin instalar: una vez, hasta que lo cierre. -->
@@ -162,19 +154,20 @@
       </button>
     </div>
 
-    <div class="route-header" *ngIf="activeRuta">
+    <!-- El rótulo del bus: el color de la línea y adónde va. -->
+    <div class="route-header" *ngIf="activeRuta && (!selectedBus || fichaEscondida)" [style.--ruta]="colorRuta(activeRuta.color)" [style.--ruta-tinta]="tintaRuta(activeRuta.color)">
       <button type="button" class="route-back" (click)="clearRoute()" aria-label="Volver al mapa">
         <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
       </button>
       <div class="route-header-info">
-        <bx-ruta [nombre]="activeRuta.nombre" [color]="activeRuta.color"></bx-ruta>
-        <span>{{ empresaNombre(activeRuta) || (lugarCorto(activeRuta.origen) + ' → ' + lugarCorto(activeRuta.destino)) }}</span>
+        <strong [title]="activeRuta.nombre">{{ lugarCorto(activeRuta.origen) }} – {{ lugarCorto(activeRuta.destino) }}</strong>
+        <span>{{ empresaNombre(activeRuta) || activeRuta.nombre }}</span>
       </div>
     </div>
   </div>
 
   <!-- ====== CONTROLES FLOTANTES (derecha) ====== -->
-  <div class="map-controls" [class.lifted]="selectedBus && !fichaEscondida" [class.lifted-route]="(activeRuta || viaje) && !selectedBus" [class.lifted-cerca]="cercaVisible" [class.tapados]="!!activeRuta && hojaRutaAbierta && !selectedBus">
+  <div class="map-controls" [class.lifted]="selectedBus && !fichaEscondida" [class.lifted-route]="(activeRuta || viaje) && !selectedBus" [class.lifted-cerca]="cercaVisible" [class.tapados]="(cercaVisible && cercaAltura === 'lista') || (!!activeRuta && hojaRutaAbierta && !selectedBus) || (!!selectedBus && !fichaEscondida && !(followingBus && fichaChica))">
     <button class="mc-btn" (click)="resetNorth()" aria-label="Orientar al norte">
       <span class="mc-compass" #compassNeedle>
         <ion-icon name="navigate"></ion-icon>
@@ -204,11 +197,15 @@
     <button type="button" class="ab-no" (click)="noVoyEnEsteBus()">No voy acá</button>
   </div>
 
-  <!-- Live chip -->
-  <div class="live-chip" *ngIf="activeBusCount > 0 && !activeRuta && !aBordo">
-    <bx-dato [vivo]="true">{{ conteoBuses.enVivo }} {{ conteoBuses.enVivo === 1 ? 'bus' : 'buses' }} en vivo</bx-dato><ng-container *ngIf="conteoBuses.sinSenal"> · {{ conteoBuses.sinSenal }} sin señal reciente</ng-container>
-  </div>
-
+  <!-- Cuántos buses se están viendo. En el teléfono va en la barra de arriba;
+       en escritorio, sobre el mapa. -->
+  <ng-template #tplVivo>
+    <div class="live-chip" *ngIf="activeBusCount > 0 && !activeRuta && !aBordo">
+      <bx-dato [vivo]="true">{{ conteoBuses.enVivo }} {{ conteoBuses.enVivo === 1 ? 'bus' : 'buses' }} en vivo</bx-dato>
+      <small *ngIf="conteoBuses.sinSenal">{{ conteoBuses.sinSenal }} sin señal reciente</small>
+    </div>
+  </ng-template>
+  <div class="vivo-escritorio"><ng-container *ngTemplateOutlet="tplVivo"></ng-container></div>
 
   <!-- ====== HOJA DE RUTA (teléfono) ====== -->
   <!-- Todo lo de la ruta elegida en un solo lugar, abajo, al alcance del
@@ -238,13 +235,6 @@
   <ng-template #hojaRuta>
     <ng-container *ngIf="activeRuta as ruta">
       <div class="rs-main">
-        <!-- Los minutos, como en la pizarra de una terminal. -->
-        <div class="bx-pizarra" [class.bx-pizarra--apagada]="etaMinutes === null" role="img"
-             [attr.aria-label]="etaMinutes === null ? 'Sin próximo bus por ahora' : (etaMinutes === 0 ? 'El bus está llegando' : 'Próximo bus en ' + etaMinutes + ' minutos')">
-          <span class="bx-flap gira" *ngFor="let d of etaDigitos; let i = index; trackBy: trackDigito">{{ d }}</span>
-          <span class="bx-pizarra__unidad">min</span>
-        </div>
-
         <div class="rs-info" *ngIf="nearestStop">
           <span class="rs-label">
             <ng-container *ngIf="viajeElegido">Subí acá</ng-container>
@@ -266,6 +256,11 @@
           <span class="rs-label">Recorrido</span>
           <strong>{{ lugarCorto(ruta.origen) }} → {{ lugarCorto(ruta.destino) }}</strong>
           <span class="rs-sub">Activá tu ubicación para ver cuánto falta</span>
+        </div>
+        <!-- La misma cifra grande de "Cerca tuyo". Sin dato no hay número. -->
+        <div class="cifra" *ngIf="etaMinutes !== null" role="img"
+             [attr.aria-label]="etaMinutes === 0 ? 'El bus está llegando' : 'Próximo bus en ' + etaMinutes + ' minutos'">
+          <b>{{ etaMinutes === 0 ? '&lt;1' : etaMinutes }}</b><span>min</span>
         </div>
       </div>
 
@@ -519,7 +514,7 @@
        Las opciones para llegar al destino elegido. En el teléfono es esta
        hoja; en escritorio va dentro del panel. Al elegir una, la pantalla
        pasa a ser la de esa ruta, con el viaje marcado. -->
-  <ng-template #tplViaje>
+  <ng-template #tplDesdeHasta>
     <ng-container *ngIf="viaje as v">
       <!-- Desde y hasta, cada uno se cambia tocándolo. -->
       <div class="od" role="group" aria-label="Tu viaje">
@@ -543,7 +538,11 @@
           </button>
         </div>
       </div>
+    </ng-container>
+  </ng-template>
 
+  <ng-template #tplViaje>
+    <ng-container *ngIf="viaje as v">
       <ng-container *ngIf="v.opciones.length">
         <h3 class="vj-titulo">{{ v.opciones.length === 1 ? 'Te sirve 1 ruta' : 'Te sirven ' + v.opciones.length + ' rutas' }}</h3>
         <button type="button" class="vj-op" *ngFor="let o of v.opciones" (click)="elegirOpcion(o)">
@@ -630,74 +629,75 @@
   <!-- ====== FICHA DEL BUS ====== -->
   <div class="bus-sheet" *ngIf="selectedBus" [class.following]="followingBus" [class.chica]="followingBus && fichaChica" [class.oculta]="followingBus && fichaOculta" [class.escondida]="fichaEscondida" role="dialog" aria-label="Detalle del bus"
        (touchstart)="fichaToqueInicio($event)" (touchend)="fichaToqueFin($event)">
-    <!-- Siguiendo el bus la ficha se achica para que el bus se vea; la
-         rayita la vuelve a abrir (y a cerrar). -->
-    <div class="sheet-bar" [class.sheet-bar--toque]="followingBus" (click)="alternarFicha()"
-         [attr.role]="followingBus ? 'button' : null" [attr.tabindex]="followingBus ? 0 : null"
-         [attr.aria-label]="followingBus ? (fichaChica ? 'Ver más del bus' : 'Achicar la ficha') : null"
-         (keydown.enter)="alternarFicha()" (keydown.space)="alternarFicha(); $event.preventDefault()"></div>
-
-    <div class="sheet-row">
-      <bx-placa [placa]="selectedBusPlaca" [grande]="true"></bx-placa>
-      <div class="sheet-info">
-        <!-- Estado de la conexión: con señal en vivo dice qué hace el bus;
-             si no, que la señal está demorada o perdida. -->
-        <span class="bs-chips">
-          <span class="bs-senal" [ngClass]="'bs-senal--' + selectedBusSenal">
-            <i aria-hidden="true"></i>{{ selectedBusSenal === 'en_vivo' ? selectedBusEstado : selectedBusSenalTexto }}
-          </span>
-          <!-- Lo que marcó el chofer ("Bus lleno"). -->
-          <span class="bs-ocupa" *ngIf="selectedBusOcupacion as o" [class.bs-ocupa--lleno]="o === 'lleno'">
-            <ion-icon [name]="o === 'lleno' ? 'people' : 'people-outline'" aria-hidden="true"></ion-icon>{{ o === 'lleno' ? 'Va lleno' : 'Con espacio' }}
-          </span>
-        </span>
-        <span>{{ selectedBusUnidad ? selectedBusUnidad + ' · ' : '' }}{{ selectedBusEmpresa }}</span>
+    <!-- El rótulo, como el de adelante del bus: el color de la línea y adónde va. -->
+    <div class="bs-rotulo" [style.--ruta]="colorRuta(selectedBus.bus?.ruta?.color)" [style.--ruta-tinta]="tintaRuta(selectedBus.bus?.ruta?.color)">
+      <!-- Siguiendo el bus la ficha se achica para que el bus se vea; la
+           rayita la vuelve a abrir (y a cerrar). -->
+      <div class="sheet-bar" [class.sheet-bar--toque]="followingBus" (click)="alternarFicha()"
+           [attr.role]="followingBus ? 'button' : null" [attr.tabindex]="followingBus ? 0 : null"
+           [attr.aria-label]="followingBus ? (fichaChica ? 'Ver más del bus' : 'Achicar la ficha') : null"
+           (keydown.enter)="alternarFicha()" (keydown.space)="alternarFicha(); $event.preventDefault()"></div>
+      <div class="bs-cab">
+        <div class="bs-destino">
+          <strong *ngIf="selectedBusHacia as hacia; else sinHacia"><span class="bx-sr">Hacia </span>{{ hacia }}</strong>
+          <ng-template #sinHacia><strong>{{ selectedBusRuta }}</strong></ng-template>
+          <span *ngIf="selectedBusHacia || (followingBus && fichaChica)">{{ selectedBusRuta }}<ng-container *ngIf="followingBus && fichaChica"> · Placa {{ selectedBusPlaca }}</ng-container></span>
+        </div>
+        <button type="button" class="bs-btn" (click)="esconderFicha()" aria-label="Esconder la ficha" title="Esconder la ficha">
+          <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+        </button>
+        <button type="button" class="bs-btn" (click)="closeBusInfo()" aria-label="Cerrar la ficha del bus">
+          <ion-icon name="close" aria-hidden="true"></ion-icon>
+        </button>
       </div>
-      <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono sheet-close sheet-bajar" (click)="esconderFicha()" aria-label="Esconder la ficha" title="Esconder la ficha">
-        <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
-      </button>
-      <button type="button" class="bx-btn bx-btn--ghost bx-btn--icono sheet-close" (click)="closeBusInfo()" aria-label="Cerrar la ficha del bus">
-        <ion-icon name="close" aria-hidden="true"></ion-icon>
-      </button>
     </div>
 
-    <div class="sheet-route">
-      <bx-ruta [nombre]="selectedBusRuta" [color]="selectedBus.bus?.ruta?.color"></bx-ruta>
-      <span class="bs-hacia" *ngIf="selectedBusHacia as hacia">
-        <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon><span>Hacia {{ hacia }}</span>
+    <!-- Lo que más importa, grande y primero. Con el GPS viejo nunca va un
+         número solo: un rango con la aclaración, o "Sin dato" (ver
+         mostrarLlegada). Al lado, cómo está la señal. -->
+    <div class="bs-principal">
+      <div class="bs-llegada" *ngIf="selectedBusLlegada as llegada" [class.bs-llegada--duda]="!llegada.confiable" aria-live="polite">
+        <span class="bs-label">Llega a tu parada</span>
+        <strong>{{ llegada.principal }}</strong>
+        <small *ngIf="llegada.detalle">{{ llegada.detalle }}</small>
+      </div>
+      <span class="bs-chips">
+        <!-- Con señal en vivo dice qué hace el bus; si no, que la señal está
+             demorada o perdida. -->
+        <span class="bs-senal" [ngClass]="'bs-senal--' + selectedBusSenal">
+          <i aria-hidden="true"></i>{{ selectedBusSenal === 'en_vivo' ? selectedBusEstado : selectedBusSenalTexto }}
+        </span>
+        <!-- Lo que marcó el chofer ("Bus lleno"). -->
+        <span class="bs-ocupa" *ngIf="selectedBusOcupacion as o" [class.bs-ocupa--lleno]="o === 'lleno'">
+          <ion-icon [name]="o === 'lleno' ? 'people' : 'people-outline'" aria-hidden="true"></ion-icon>{{ o === 'lleno' ? 'Va lleno' : 'Con espacio' }}
+        </span>
       </span>
     </div>
 
-    <!-- El modelo que eligió la empresa, para reconocer el bus en la calle. -->
-    <div class="sheet-modelo" *ngIf="selectedBusModelo as m">
-      <bx-bus-modelo [modelo]="m" vista="lado" [color]="selectedBusColor"></bx-bus-modelo>
-      <span>{{ nombreModelo(m) }}</span>
-    </div>
-    <!-- Lo que más importa, grande. Con el GPS viejo nunca va un número solo:
-         un rango con la aclaración, o "Sin dato" (ver mostrarLlegada). -->
-    <div class="bs-llegada" *ngIf="selectedBusLlegada as llegada" [class.bs-llegada--duda]="!llegada.confiable" aria-live="polite">
-      <span class="bs-label">Llega a tu parada</span>
-      <strong>{{ llegada.principal }}</strong>
-      <small *ngIf="llegada.detalle">{{ llegada.detalle }}</small>
-    </div>
-
     <!-- Sin señal no hay próxima parada ni velocidad que valgan. -->
-    <div class="sheet-grid" *ngIf="selectedBusSenal !== 'perdida'">
-      <div class="sg-cell sg-cell--ancha" *ngIf="selectedBusProximaParada as prox">
-        <span class="sg-label">Próxima parada</span>
-        <strong>{{ prox.nombre }}</strong>
-        <span class="sg-sub">a {{ prox.distancia }}</span>
+    <dl class="bs-datos" *ngIf="selectedBusSenal !== 'perdida'">
+      <div *ngIf="selectedBusProximaParada as prox">
+        <dt>Próxima parada</dt>
+        <dd><b>{{ prox.nombre }}</b> a {{ prox.distancia }}</dd>
       </div>
-      <div class="sg-cell">
-        <span class="sg-label">Velocidad</span>
-        <strong>{{ selectedBus.velocidad | number:'1.0-0' }} km/h</strong>
-        <span class="sg-sub sg-gps" *ngIf="selectedBusSenal === 'en_vivo'"><i class="pulse-dot" aria-hidden="true"></i>GPS {{ selectedBusAgeText | lowercase }}</span>
+      <div>
+        <dt>Velocidad</dt>
+        <dd><b>{{ selectedBus.velocidad | number:'1.0-0' }} km/h</b><ng-container *ngIf="selectedBusSenal === 'en_vivo'"> · GPS {{ selectedBusAgeText | lowercase }}</ng-container></dd>
       </div>
-    </div>
-
+    </dl>
     <div class="sheet-updated" *ngIf="selectedBusSenal !== 'en_vivo'" [ngClass]="'sheet-updated--' + selectedBusSenal">
       <span class="pulse-dot" aria-hidden="true"></span>
       Último GPS {{ selectedBusAgeText | lowercase }}
+    </div>
+
+    <!-- Para reconocerlo en la calle: placa, dibujo del modelo y unidad. -->
+    <div class="bs-bus">
+      <bx-placa [placa]="selectedBusPlaca" [grande]="true"></bx-placa>
+      <div class="bs-bus-info">
+        <strong>{{ selectedBusUnidad || 'Bus' }}<ng-container *ngIf="selectedBusModelo as m"> · {{ nombreModelo(m) }}</ng-container></strong>
+        <span>{{ selectedBusEmpresa }}</span>
+      </div>
+      <bx-bus-modelo *ngIf="selectedBusModelo as m" [modelo]="m" vista="lado" [color]="selectedBusColor"></bx-bus-modelo>
     </div>
 
     <!-- Calificar: una por bus y por día. -->
@@ -812,7 +812,7 @@
     </div>
 
     <div class="ed-list">
-      <div class="ed-ruta-row" *ngFor="let r of empresaDetailFiltradas" (click)="selectRutaFromEmpresaDetail(r)">
+      <div class="ed-ruta-row" *ngFor="let r of empresaDetailFiltradas" (click)="selectRutaFromEmpresaDetail(r)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && selectRutaFromEmpresaDetail(r)">
         <div class="ed-ruta-info">
           <bx-ruta [nombre]="r.nombre" [color]="r.color"></bx-ruta>
           <span class="ed-ruta-destino">a {{ lugarCorto(r.destino) }}{{ r.precio ? ' · ₡' + (r.precio | number:'1.0-0') : '' }}</span>
@@ -834,10 +834,9 @@
   <!-- ====== MIS BOLETOS / QR ====== -->
   <section class="empresa-detail-screen boleto-screen" [class.open]="boletoSheetOpen">
     <div class="ed-topbar">
-      <ion-icon
-        [name]="boletoDetalle ? 'chevron-back' : 'close'"
-        class="ed-back"
-        (click)="boletoDetalle ? volverAMisBoletos() : closeBoletoSheet()"></ion-icon>
+      <button type="button" class="ed-back-btn" (click)="boletoDetalle ? volverAMisBoletos() : closeBoletoSheet()" aria-label="Volver">
+        <ion-icon name="chevron-back" class="ed-back" aria-hidden="true"></ion-icon>
+      </button>
       <div class="ed-info">
         <strong>{{ boletoDetalle ? 'Tu boleto' : 'Mis boletos' }}</strong>
       </div>
@@ -870,7 +869,7 @@
 
     <!-- Lista de boletos comprados -->
     <div class="ed-list" *ngIf="!boletoDetalle">
-      <div class="ed-ruta-row boleto-row" *ngFor="let b of misBoletos" (click)="verBoletoDetalle(b)">
+      <div class="ed-ruta-row boleto-row" *ngFor="let b of misBoletos" (click)="verBoletoDetalle(b)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && verBoletoDetalle(b)">
         <div class="ed-ruta-info">
           <bx-ruta [nombre]="$any(b.ruta)?.nombre" [color]="$any(b.ruta)?.color"></bx-ruta>
           <span>{{ b.creado_at | date:'d MMM, h:mm a' }} · ₡{{ b.precio | number:'1.0-0' }}</span>
@@ -885,7 +884,7 @@
   <!-- ====== MIS VIAJES (historial) ====== -->
   <section class="empresa-detail-screen viajes-screen" [class.open]="viajesSheetOpen" aria-label="Mis viajes">
     <div class="ed-topbar">
-      <ion-icon name="chevron-back" class="ed-back" (click)="closeMisViajes()"></ion-icon>
+      <button type="button" class="ed-back-btn" (click)="closeMisViajes()" aria-label="Volver"><ion-icon name="chevron-back" class="ed-back" aria-hidden="true"></ion-icon></button>
       <div class="ed-info">
         <strong>Mis viajes</strong>
         <span>Los viajes que armaste con Buxci</span>
@@ -893,7 +892,7 @@
     </div>
 
     <div class="ed-list">
-      <div class="mv-fila" *ngFor="let v of misViajes" (click)="repetirViaje(v)">
+      <div class="mv-fila" *ngFor="let v of misViajes" (click)="repetirViaje(v)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && repetirViaje(v)">
         <div class="mv-cab">
           <span class="mv-fecha">{{ v.created_at | date:'d MMM · h:mm a' }}</span>
           <span class="mv-estado" [class.hecho]="v.completado">{{ v.completado ? 'Completado' : 'Planeado' }}</span>
@@ -929,7 +928,7 @@
   <!-- ====== INSTALAR LA APP ====== -->
   <section class="empresa-detail-screen instalar-screen" [class.open]="instalarOpen" aria-label="Instalar Buxci">
     <div class="ed-topbar">
-      <ion-icon name="chevron-back" class="ed-back" (click)="cerrarInstalar()"></ion-icon>
+      <button type="button" class="ed-back-btn" (click)="cerrarInstalar()" aria-label="Volver"><ion-icon name="chevron-back" class="ed-back" aria-hidden="true"></ion-icon></button>
       <div class="ed-info">
         <strong>Instalar Buxci</strong>
         <span>Gratis, sin pasar por la tienda de apps</span>
@@ -988,7 +987,7 @@
   <!-- ====== AYUDA Y CONTACTO ====== -->
   <section class="empresa-detail-screen ayuda-screen" [class.open]="ayudaOpen" aria-label="Ayuda y contacto">
     <div class="ed-topbar">
-      <ion-icon name="chevron-back" class="ed-back" (click)="cerrarAyuda()"></ion-icon>
+      <button type="button" class="ed-back-btn" (click)="cerrarAyuda()" aria-label="Volver"><ion-icon name="chevron-back" class="ed-back" aria-hidden="true"></ion-icon></button>
       <div class="ed-info">
         <strong>Ayuda y contacto</strong>
       </div>
@@ -1093,23 +1092,31 @@
       <ng-container *ngTemplateOutlet="tplCercaFila; context: { $implicit: c }"></ng-container>
     </ng-container>
 
-    <p class="cerca-vacio" *ngIf="!cercanas.length && !tieneUbicacion">Activá tu ubicación para ver qué buses pasan cerca tuyo.</p>
-    <p class="cerca-vacio" *ngIf="!cercanas.length && tieneUbicacion">No hay paradas a menos de 2 km. Buscá a dónde vas y te armo el viaje.</p>
+    <ng-container *ngIf="!cercanas.length"><ng-container *ngTemplateOutlet="tplCercaVacio"></ng-container></ng-container>
 
     <ng-container *ngTemplateOutlet="tplCercaPie"></ng-container>
+  </ng-template>
+
+  <ng-template #tplCercaVacio>
+    <div class="cerca-vacio">
+      <p>{{ tieneUbicacion ? 'No hay paradas a menos de 2 km. Buscá a dónde vas y te armo el viaje.' : 'Activá tu ubicación para ver qué buses pasan cerca tuyo.' }}</p>
+      <button type="button" class="bx-btn bx-btn--sec" *ngIf="!tieneUbicacion" [disabled]="locating" (click)="centerOnUser()">
+        <ion-icon name="locate" aria-hidden="true"></ion-icon>{{ locating ? 'Buscando…' : 'Activar mi ubicación' }}
+      </button>
+    </div>
   </ng-template>
 
   <ng-template #tplCercaFila let-c>
     <button type="button" class="cerca-fila" (click)="selectRutaFromPanel(c.ruta)">
       <span class="cerca-ruta">
         <bx-ruta [nombre]="c.ruta.nombre" [color]="c.ruta.color"></bx-ruta>
+        <span class="cerca-hacia" *ngIf="c.minutos !== null">Hacia {{ c.hacia }}</span>
         <span class="cerca-parada">{{ nombreCorto(c.parada) }} · {{ metrosTexto(c.distanciaKm * 1000) }}</span>
       </span>
       <!-- "llega en": el número solo es ambiguo (¿llega o se camina?). -->
       <span class="cerca-eta" *ngIf="c.minutos !== null">
         <span class="cerca-llega"><bx-dato [vivo]="true">llega en</bx-dato></span>
         <span class="cerca-min"><b class="bx-mono">{{ c.minutos === 0 ? '&lt;1' : c.minutos }}</b>min</span>
-        <span class="cerca-hacia">hacia {{ c.hacia }}</span>
       </span>
       <span class="cerca-nada" *ngIf="c.minutos === null && !c.salida">Ninguno<br>en camino</span>
       <span class="cerca-nada cerca-horario" *ngIf="c.minutos === null && c.salida"><bx-dato [vivo]="false">{{ c.salida }}</bx-dato><br><small>según horario</small></span>
@@ -1134,10 +1141,22 @@
   <!-- Teléfono: hoja con tres alturas (mini, resumen, lista). Se cambia
        arrastrando el asa o tocando el encabezado. -->
   <section class="cerca-hoja" #hoja data-hoja [attr.data-altura]="cercaAltura"
-           *ngIf="!activeRuta && !viaje && !paradaAbierta && (cercanas.length || paradaCercana || tieneUbicacion || favoritasVista.length)"
-           [class.oculta]="!cercaVisible" aria-label="Cerca tuyo">
+           *ngIf="!activeRuta && !viaje && !paradaAbierta"
+           [class.oculta]="!cercaVisible" aria-label="Buscar y cerca tuyo">
     <div class="cerca-asa" bxArrastreHoja (soltar)="soltarCerca($event)">
       <div class="cerca-grip" aria-hidden="true"></div>
+      <!-- La pregunta es corta a propósito: entra entera en cualquier teléfono. -->
+      <div class="cerca-buscar">
+        <button type="button" class="tb-search" (click)="openSearch()">
+          <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+          <span>¿A dónde vas?</span>
+        </button>
+        <button type="button" class="cerca-atajo" *ngFor="let a of ATAJOS" [class.puesto]="!!lugaresGuardados[a.k]"
+                [attr.aria-label]="lugaresGuardados[a.k] ? 'Ir a ' + a.t : 'Agregar ' + a.t" [title]="lugaresGuardados[a.k] ? a.t : 'Agregar ' + a.t"
+                (click)="irAAtajo(a.k)">
+          <ion-icon [name]="lugaresGuardados[a.k] ? a.i : a.i + '-outline'" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
       <div class="cerca-asa-fila">
         <button type="button" class="cerca-toggle" data-asa
                 [attr.aria-expanded]="cercaAltura === 'lista'"
@@ -1162,6 +1181,7 @@
       <ng-container *ngIf="cercaDestacada as c">
         <ng-container *ngTemplateOutlet="tplCercaFila; context: { $implicit: c }"></ng-container>
       </ng-container>
+      <ng-container *ngIf="!cercanas.length"><ng-container *ngTemplateOutlet="tplCercaVacio"></ng-container></ng-container>
       <ng-container *ngTemplateOutlet="tplCercaPie"></ng-container>
     </ng-container>
 
@@ -1172,7 +1192,7 @@
   </section>
 
   <!-- ====== DOCK FLOTANTE ====== -->
-  <nav class="dock" [class.hidden]="!navVisible || selectedBus" [class.route-mode]="!!activeRuta || !!viaje">
+  <nav class="dock" aria-label="Secciones" [class.hidden]="!!selectedBus || !!paradaAbierta" [class.route-mode]="!!activeRuta || !!viaje">
     <!-- Solo se ve en escritorio, donde este mismo nav es la barra lateral:
          la B esconde el panel para ver el mapa entero y lo vuelve a mostrar. -->
     <button type="button" class="dock-logo" (click)="alternarPanel()"
@@ -1212,14 +1232,10 @@
   </nav>
 
   <!-- ====== PANEL FLOTANTE: RUTAS / FAVORITOS / ALERTAS ====== -->
-  <div class="sheet-scrim" [class.open]="!!activePanel" (click)="closePanel()"></div>
-
-  <section class="list-panel" [class.open]="!!activePanel">
-    <div class="lp-grip"></div>
-
+  <section class="list-panel" [class.open]="!!activePanel" [class.sin-dock]="!!activeRuta || !!viaje || !!selectedBus || !!paradaAbierta">
     <div class="lp-head">
       <h2>{{ panelTitle }}</h2>
-      <ion-icon name="close" (click)="closePanel()"></ion-icon>
+      <button type="button" class="pp-close" (click)="closePanel()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
     </div>
 
     <!-- Un campo, dos buscadores distintos segun el panel abierto: lugares
@@ -1303,7 +1319,7 @@
           <ion-icon name="chevron-forward" class="lp-sp-chevron"></ion-icon>
         </a>
 
-        <div class="lp-row" *ngFor="let f of panelFilas; trackBy: trackFila" (click)="selectRutaFromPanel(f.ruta)">
+        <div class="lp-row" *ngFor="let f of panelFilas; trackBy: trackFila" (click)="selectRutaFromPanel(f.ruta)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && selectRutaFromPanel(f.ruta)">
           <div class="lp-info">
             <bx-ruta [nombre]="f.ruta.nombre" [color]="f.ruta.color"></bx-ruta>
             <strong>{{ lugarCorto(f.ruta.origen) }} → {{ lugarCorto(f.ruta.destino) }}</strong>
@@ -1338,7 +1354,7 @@
 
       <!-- Rutas > Empresas: todas, las más cercanas primero. -->
       <ng-container *ngIf="activePanel === 'rutas' && rutasTab === 'empresas'">
-        <div class="lp-row" *ngFor="let x of panelEmpresas; trackBy: trackEmpresa" (click)="openEmpresaDetail(x.empresa)">
+        <div class="lp-row" *ngFor="let x of panelEmpresas; trackBy: trackEmpresa" (click)="openEmpresaDetail(x.empresa)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && openEmpresaDetail(x.empresa)">
           <div class="lp-empresa-logo">
             <img *ngIf="x.empresa.logo_url" [src]="x.empresa.logo_url" alt="" />
             <ion-icon *ngIf="!x.empresa.logo_url" name="business"></ion-icon>
@@ -1360,7 +1376,7 @@
       <!-- Favoritos > Empresas: las que el pasajero sigue. La estrella acá solo
            puede quitar, porque para estar en esta lista ya está seguida. -->
       <ng-container *ngIf="activePanel === 'favoritos' && favoritosTab === 'empresas' && !esInvitado">
-        <div class="lp-row" *ngFor="let e of panelEmpresasFavoritas" (click)="openEmpresaDetail(e)">
+        <div class="lp-row" *ngFor="let e of panelEmpresasFavoritas" (click)="openEmpresaDetail(e)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && openEmpresaDetail(e)">
           <div class="lp-empresa-logo">
             <img *ngIf="e.logo_url" [src]="e.logo_url" alt="" />
             <ion-icon *ngIf="!e.logo_url" name="business"></ion-icon>
@@ -1402,17 +1418,17 @@
              en un toque. Solo con el campo vacío. -->
         <ng-container *ngIf="placeQuery.length <= 1 && (buscarPara === 'destino' || buscarPara === 'origen')">
           <div class="lp-atajos">
-            <div class="lp-atajo" *ngFor="let a of [{ k: 'casa', t: 'Casa', i: 'home' }, { k: 'trabajo', t: 'Trabajo', i: 'briefcase' }]">
+            <div class="lp-atajo" *ngFor="let a of ATAJOS">
               <button type="button" class="lp-atajo-btn"
-                      (click)="$any(lugaresGuardados)[a.k] ? elegirLugar($any(lugaresGuardados)[a.k]) : openSearch('', $any(a.k))">
+                      (click)="irAAtajo(a.k)">
                 <span class="lp-atajo-ic" aria-hidden="true"><ion-icon [name]="a.i"></ion-icon></span>
                 <span class="lp-atajo-txt">
                   <strong>{{ a.t }}</strong>
-                  <small>{{ $any(lugaresGuardados)[a.k]?.detalle || 'Agregar' }}</small>
+                  <small>{{ lugaresGuardados[a.k]?.detalle || 'Agregar' }}</small>
                 </span>
               </button>
-              <button type="button" class="lp-atajo-editar" *ngIf="$any(lugaresGuardados)[a.k]"
-                      [attr.aria-label]="'Cambiar ' + a.t" [title]="'Cambiar ' + a.t" (click)="openSearch('', $any(a.k))">
+              <button type="button" class="lp-atajo-editar" *ngIf="lugaresGuardados[a.k]"
+                      [attr.aria-label]="'Cambiar ' + a.t" [title]="'Cambiar ' + a.t" (click)="openSearch('', a.k)">
                 <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
               </button>
             </div>
@@ -1422,7 +1438,7 @@
             <span>Recientes</span>
             <button type="button" (click)="borrarRecientes()">Borrar</button>
           </div>
-          <div class="lp-row" *ngFor="let r of recientesVisibles" (click)="elegirLugar(r)">
+          <div class="lp-row" *ngFor="let r of recientesVisibles" (click)="elegirLugar(r)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && elegirLugar(r)">
             <div class="lp-place-icon lp-place-icon--reciente"><ion-icon name="time-outline"></ion-icon></div>
             <div class="lp-info">
               <strong>{{ r.nombre }}</strong>
@@ -1432,7 +1448,7 @@
           </div>
         </ng-container>
 
-        <div class="lp-row" *ngIf="buscarPara === 'origen' && tieneUbicacion" (click)="usarMiUbicacionComoOrigen()">
+        <div class="lp-row" *ngIf="buscarPara === 'origen' && tieneUbicacion" (click)="usarMiUbicacionComoOrigen()" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && usarMiUbicacionComoOrigen()">
           <div class="lp-place-icon lp-place-icon--yo"><ion-icon name="locate"></ion-icon></div>
           <div class="lp-info">
             <strong>Tu ubicación</strong>
@@ -1440,7 +1456,7 @@
           </div>
           <ion-icon name="chevron-forward" class="lp-sp-chevron"></ion-icon>
         </div>
-        <div class="lp-row" *ngFor="let p of placeResults" (click)="selectPlace(p)">
+        <div class="lp-row" *ngFor="let p of placeResults" (click)="selectPlace(p)" tabindex="0" (keydown.enter)="$event.target === $event.currentTarget && selectPlace(p)">
           <div class="lp-place-icon"><ion-icon name="location"></ion-icon></div>
           <div class="lp-info">
             <strong>{{ p.label.split(',')[0] }}</strong>
@@ -1543,7 +1559,7 @@
         <strong>{{ displayName }}</strong>
         <span>{{ displayEmail }}</span>
       </div>
-      <ion-icon name="close" class="pp-close" (click)="toggleProfilePanel()"></ion-icon>
+      <button type="button" class="pp-close" (click)="toggleProfilePanel()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
     </div>
 
     <!-- Sin cuenta: lo único que hay para hacer acá es entrar. -->
@@ -1649,10 +1665,10 @@
     </div>
 
     <div class="pp-links" *ngIf="esInvitado">
-      <div class="pp-link" (click)="abrirAjustesDesdePerfil()">
-        <ion-icon name="settings-outline"></ion-icon><span>Ajustes</span>
-        <ion-icon name="chevron-forward" class="pp-chev"></ion-icon>
-      </div>
+      <button type="button" class="pp-link pp-link--btn" (click)="abrirAjustesDesdePerfil()">
+        <ion-icon name="settings-outline" aria-hidden="true"></ion-icon><span>Ajustes</span>
+        <ion-icon name="chevron-forward" class="pp-chev" aria-hidden="true"></ion-icon>
+      </button>
     </div>
 
     <div class="pp-pie" *ngIf="!esInvitado">
@@ -1675,7 +1691,7 @@
         <strong>Ajustes</strong>
         <span>Preferencias de la aplicación</span>
       </div>
-      <ion-icon name="close" class="pp-close" (click)="toggleSettingsPanel()"></ion-icon>
+      <button type="button" class="pp-close" (click)="toggleSettingsPanel()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
     </div>
 
     <div class="pp-links">
@@ -1697,7 +1713,7 @@
       <h3 class="pp-seccion">Mapa</h3>
       <button type="button" class="pp-link pp-link--btn" role="switch" [attr.aria-checked]="darkMode" (click)="toggleDarkMode()">
         <ion-icon name="moon-outline" aria-hidden="true"></ion-icon>
-        <span class="pp-txt"><span>Mapa oscuro</span><small>Más cómodo de noche</small></span>
+        <span class="pp-txt"><span>Modo oscuro</span><small>El mapa y toda la app</small></span>
         <span class="pp-switch" [class.on]="darkMode" aria-hidden="true"><i></i></span>
       </button>
 

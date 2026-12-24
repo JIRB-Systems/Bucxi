@@ -1,0 +1,192 @@
+// La pantalla de inicio del teléfono: la barra de arriba (empresas, buses en
+// vivo, perfil), el buscador y la hoja "Cerca tuyo", y los controles del mapa.
+// El buscador vive abajo, donde llega el pulgar; arriba solo queda lo que se
+// toca de vez en cuando.
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tb-empresas, .tb-profile, .topbar .live-chip {
+  height: 44px;
+  border: 1px solid var(--bx-line-strong);
+  border-radius: 12px;
+  background: var(--bx-bg-2);
+  box-shadow: var(--bx-shadow-2);
+  color: var(--bx-text);
+}
+
+.tb-empresas {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 10px;
+  font: 600 14px/1 var(--bx-font);
+  cursor: pointer;
+
+  img { height: 22px; width: auto; display: block; }
+}
+
+.tb-profile {
+  position: relative;
+  flex: none;
+  width: 44px;
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  ion-icon { font-size: 20px; }
+}
+
+.av-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.live-chip {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 12px;
+  font: 600 13px/1.2 var(--bx-font);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  small { font-size: 11px; color: var(--bx-text-2); overflow: hidden; text-overflow: ellipsis; }
+}
+
+.vivo-escritorio { display: none; }
+
+@media (max-width: 359px) {
+  .tb-empresas { padding: 0 10px; span { display: none; } }
+}
+
+// ---- Controles del mapa: una sola pieza ----
+.map-controls {
+  position: absolute;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bx-dock-alto) + 24px);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--bx-line-strong);
+  border-radius: 12px;
+  background: var(--bx-bg-2);
+  box-shadow: var(--bx-shadow-2);
+  transition: transform 0.2s var(--bx-ease), opacity 0.2s var(--bx-ease);
+
+  &.lifted { bottom: calc(env(safe-area-inset-bottom, 0px) + 270px); }
+}
+
+.mc-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bx-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color var(--bx-t-fast) var(--bx-ease);
+
+  & + & { border-top: 1px solid var(--bx-line); }
+  &:hover, &:active { background: var(--bx-bg-3); }
+  ion-icon { font-size: 20px; }
+  ion-spinner { width: 20px; height: 20px; color: var(--bx-blue-bright); }
+
+  &.mc-text { font: 600 13px/1 var(--bx-font); }
+  &.mc-locate ion-icon { color: var(--bx-blue-bright); }
+  &.mc-locate.no-fix ion-icon { color: var(--bx-warning); }
+}
+
+// ---- El buscador, en la cabecera de la hoja ----
+.cerca-buscar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 4px;
+}
+
+.tb-search {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 1px solid var(--bx-line-strong);
+  border-radius: 12px;
+  background: var(--bx-bg-3);
+  color: var(--bx-text);
+  font: 600 17px/1 var(--bx-font);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--bx-t-fast) var(--bx-ease);
+
+  &:active { background: var(--bx-bg-4); }
+  ion-icon { flex: none; font-size: 22px; color: var(--bx-green-bright); }
+  span { min-width: 0; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+.cerca-atajo {
+  flex: none;
+  width: 48px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid var(--bx-line-strong);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--bx-text-2);
+  cursor: pointer;
+
+  ion-icon { font-size: 21px; }
+  &.puesto { background: var(--bx-bg-3); color: var(--bx-text); }
+}
+
+.cerca-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 16px 16px;
+
+  p { margin: 0; font: 500 14px/1.45 var(--bx-font); color: var(--bx-text-2); }
+  .bx-btn { --bx-btn-h: 44px; }
+}
+
+// ---- Con un viaje: Desde y Hasta arriba, las opciones abajo ----
+.od-arriba {
+  padding: 8px 4px 8px 12px;
+  border: 1px solid var(--bx-line-strong);
+  border-radius: 16px;
+  background: var(--bx-bg-2);
+  box-shadow: var(--bx-shadow-2);
+}
+
+@media (max-width: 899px) {
+  .con-viaje .aviso-sin-conexion, .con-viaje .abordo { top: calc(env(safe-area-inset-top, 20px) + 146px); }
+}
+
+@media (min-width: 900px) {
+  .vivo-escritorio { display: contents; }
+  .live-chip {
+    position: absolute;
+    z-index: 1000;
+    height: 44px;
+    border: 1px solid var(--bx-line-strong);
+    border-radius: 12px;
+    background: var(--bx-bg-2);
+    box-shadow: var(--bx-shadow-2);
+    color: var(--bx-text);
+  }
+}

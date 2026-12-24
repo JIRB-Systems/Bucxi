@@ -28,227 +28,9 @@
   padding: calc(env(safe-area-inset-top, 20px) + 12px) 14px 0;
 }
 
-// ---- TOPBAR: logo · buscador · perfil ----
-// Todo glass sobre el mapa: nada de barra sólida que corte la escena.
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  // Sin `both`: ese modo deja aplicado el fotograma inicial (opacity 0) si la
-  // animación no llega a correr —pestaña en segundo plano, animaciones
-  // limitadas por batería—, y la barra quedaba invisible para siempre. El
-  // estado natural del elemento ya es el final, así que no hace falta fijarlo.
-  animation: chrome-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.tb-logo {
-  width: 40px; height: 40px;
-  flex-shrink: 0;
-  border-radius: 14px;
-  display: grid; place-items: center;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 4px 20px rgba(0,0,0,0.28);
-
-  // Acá la placa sí se conserva: en móvil la marca va sola sobre el mapa y
-  // necesita ese fondo para separarse de un terreno claro.
-  img { height: 24px; width: auto; display: block; }
-}
-
-// Vidrio oscuro como el resto del chrome. Antes era una píldora blanca sólida:
-// el único elemento claro entre logo, avatar, controles y dock, todos oscuros,
-// así que se leía como pegado de otra interfaz.
-.tb-search {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 40px;
-  padding: 0 15px;
-  border-radius: 999px;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 4px 20px rgba(0,0,0,0.28);
-  cursor: pointer;
-  transition: border-color 0.16s ease, transform 0.16s ease;
-
-  &:active { transform: scale(0.985); }
-  &:hover { border-color: rgba(0,224,106,0.4); }
-
-  ion-icon { font-size: 18px; color: var(--bx-text-2); flex-shrink: 0; }
-
-  span {
-    flex: 1;
-    min-width: 0;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--bx-text-2);
-    letter-spacing: -0.2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-@media (max-width: 430px) {
-  // Menos aire alrededor para que el buscador se quede con el ancho que sobra.
-  .topbar { gap: 8px; }
-  .top-overlay { padding-left: 12px; padding-right: 12px; }
-  .tb-logo, .tb-profile { width: 38px; height: 38px; }
-}
-
-.tb-profile {
-  width: 40px; height: 40px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid; place-items: center;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 4px 20px rgba(0,0,0,0.28);
-  cursor: pointer;
-  transition: transform 0.16s ease;
-
-  &:active { transform: scale(0.92); }
-
-  position: relative;
-  ion-icon { font-size: 20px; color: var(--bx-text); }
-  .av-photo {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%; object-fit: cover;
-  }
-}
-
 @keyframes chrome-in {
   from { opacity: 0; transform: translateY(-14px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-// ---- CABECERA DE RUTA ----
-// Mismo vidrio oscuro que la barra de búsqueda a la que reemplaza mientras
-// hay una ruta elegida. Era una tarjeta blanca, la única pieza clara de toda
-// la pantalla.
-.route-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 16px 6px 6px;
-  border-radius: var(--bx-r-pill);
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: var(--bx-shadow-2);
-  animation: chrome-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-
-  .route-back {
-    flex: none;
-    width: 40px; height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    display: grid; place-items: center;
-    background: rgba(255,255,255,0.08);
-    color: var(--bx-text);
-    cursor: pointer;
-    transition: background var(--bx-t-fast) var(--bx-ease), transform var(--bx-t-fast) var(--bx-ease);
-
-    &:active { transform: scale(0.92); background: rgba(255,255,255,0.14); }
-    ion-icon { font-size: 20px; }
-  }
-
-  .route-header-info {
-    flex: 1; min-width: 0;
-    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
-
-    span {
-      font-size: 12px; color: var(--bx-text-2); margin-top: 1px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-  }
-}
-
-// ---- LIVE CHIP ----
-.live-chip {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 20px) + 72px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: var(--bx-shadow-1);
-  color: var(--bx-text);
-  padding: 7px 14px;
-  border-radius: var(--bx-r-pill);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-
-  .live-dot {
-    width: 7px; height: 7px;
-    background: var(--bx-green-bright);
-    border-radius: 50%;
-    animation: blink 1.4s infinite;
-  }
-}
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-
-// ---- HOJA DE RUTA ----
-.route-sheet {
-  position: absolute;
-  left: 12px; right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-  z-index: 1000;
-  padding: 16px;
-  border-radius: var(--bx-r-xl);
-  background: var(--bx-glass-strong);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: var(--bx-shadow-3);
-  animation: sheet-in 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.rs-main {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.rs-info {
-  flex: 1; min-width: 0;
-  display: flex; flex-direction: column; gap: 2px;
-
-  .rs-label { font-size: 12px; font-weight: 600; color: var(--bx-text-3); }
-  strong {
-    font-size: 18px; font-weight: 800; color: var(--bx-text); letter-spacing: -0.02em;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .rs-sub { font-size: 13px; color: var(--bx-text-2); }
-
-  // Placa del próximo bus y hacia dónde va.
-  .rs-proximo {
-    display: flex; align-items: center; gap: 8px; margin-top: 4px;
-    span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  }
 }
 
 .rs-meta {
@@ -262,7 +44,7 @@
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px;
   border-radius: var(--bx-r-pill);
-  background: rgba(255,255,255,0.06);
+  background: rgba(var(--pj-velo), 0.06);
   border: 1px solid var(--bx-line);
   font-size: 12px; font-weight: 600; color: var(--bx-text-2);
   white-space: nowrap;
@@ -283,7 +65,6 @@
     width: 6px; height: 6px;
     background: var(--bx-green-bright);
     border-radius: 50%;
-    animation: blink 1.4s infinite;
   }
 }
 
@@ -291,71 +72,6 @@
   margin-top: 14px;
   .rs-comprar-txt { flex: 1; text-align: left; }
   b { font-weight: 800; }
-}
-
-// ---- CONTROLES FLOTANTES (derecha) ----
-// Columna vertical de cápsulas glass. Sube cuando aparece la ficha del bus
-// para no quedar tapada.
-.map-controls {
-  position: absolute;
-  right: 14px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 116px);
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: bottom 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &.lifted { bottom: calc(env(safe-area-inset-bottom, 0px) + 250px); }
-  // Con la hoja de ruta abierta (solo existe en teléfono).
-  @media (max-width: 899px) {
-    &.lifted-route { bottom: calc(env(safe-area-inset-bottom, 0px) + 238px); }
-  }
-}
-
-.mc-btn {
-  width: 42px; height: 42px;
-  padding: 0;
-  border: 1px solid var(--bx-line-strong);
-  border-radius: 14px;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  box-shadow: 0 4px 18px rgba(0,0,0,0.3);
-  display: grid; place-items: center;
-  cursor: pointer;
-  transition: transform 0.14s ease, background 0.2s ease;
-
-  &:active { transform: scale(0.9); }
-
-  ion-icon { font-size: 20px; color: var(--bx-text); }
-
-  &.mc-text {
-    font-size: 13px; font-weight: 800; color: var(--bx-text);
-    letter-spacing: 0.3px;
-  }
-
-  &.mc-locate ion-icon { color: var(--bx-blue-bright); }
-
-  // Buscando señal: el botón late para que se note que está trabajando y no
-  // parezca que el toque se perdió.
-  &.mc-locate.searching {
-    border-color: rgba(77,163,255,0.5);
-    animation: locate-pulse 1.3s ease-in-out infinite;
-    ion-spinner { width: 19px; height: 19px; color: var(--bx-blue-bright); }
-  }
-
-  // Sin ubicación disponible: ámbar, no rojo — es un permiso o una señal que
-  // falta, no un error de la app. Sigue siendo tocable para reintentar.
-  &.mc-locate.no-fix {
-    border-color: rgba(255,167,38,0.45);
-    ion-icon { color: var(--bx-warning); }
-  }
-}
-
-@keyframes locate-pulse {
-  0%, 100% { box-shadow: 0 4px 18px rgba(0,0,0,0.3), 0 0 0 0 rgba(77,163,255,0.35); }
-  50% { box-shadow: 0 4px 18px rgba(0,0,0,0.3), 0 0 0 7px rgba(77,163,255,0); }
 }
 
 // La aguja gira con el bearing del mapa (se escribe desde el componente).
@@ -371,7 +87,6 @@
   inset: 0; z-index: 2000;
   display: grid; place-items: center;
   background: rgba(7, 15, 28, 0.72);
-  backdrop-filter: blur(4px);
 }
 
 .loading-pill {
@@ -391,7 +106,7 @@
 // tapa la pantalla, solo se apoya arriba del centro.
 .mapa-fallo {
   inset: auto 0 auto 0; top: 40%;
-  background: none; backdrop-filter: none;
+  background: none;
   pointer-events: none;
   .loading-pill { pointer-events: auto; }
   ion-icon { font-size: 20px; color: var(--bx-warning); }
@@ -401,26 +116,6 @@
     background: var(--bx-green); color: #04140a;
     font: 700 13px var(--bx-font); cursor: pointer;
   }
-}
-
-// ---- FICHA DEL BUS ----
-// Glass oscuro para no romper la escena del mapa: una tarjeta blanca sólida
-// cortaba la pantalla en dos.
-.bus-sheet {
-  position: absolute;
-  left: 12px; right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-  z-index: 1500;
-  padding: 8px 16px 16px;
-  border-radius: 24px;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 14px 44px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
-  animation: sheet-in 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &.following { border-color: rgba(0, 224, 106, 0.4); }
 }
 
 @keyframes sheet-in {
@@ -458,7 +153,7 @@
 
   .ed-logo {
     width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
-    background: rgba(255,255,255,0.07);
+    background: rgba(var(--pj-velo), 0.07);
     display: grid; place-items: center; overflow: hidden;
     img { width: 100%; height: 100%; object-fit: cover; }
     ion-icon { font-size: 18px; color: var(--bx-text-3); }
@@ -468,7 +163,7 @@
     flex: 1; min-width: 0;
     display: flex; flex-direction: column;
     // Título de la pantalla, en la letra de la portada.
-    strong { font: 600 21px/1.05 var(--bx-font-display); text-transform: uppercase; color: #fff; }
+    strong { font: 600 21px/1.05 var(--bx-font-display); text-transform: uppercase; color: var(--bx-text); }
     span { font-size: 12px; color: var(--bx-text-3); margin-top: 1px; }
   }
 }
@@ -478,7 +173,7 @@
   overflow-y: auto;
   padding: 6px 4px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.18) transparent;
+  scrollbar-color: rgba(var(--pj-velo), 0.18) transparent;
 }
 
 // Mismo espíritu que la referencia que mandó el usuario: ícono a la
@@ -490,23 +185,23 @@
   cursor: pointer;
   border-bottom: 1px solid var(--bx-line);
   transition: background 0.16s ease;
-  &:active { background: rgba(255,255,255,0.05); }
+  &:active { background: rgba(var(--pj-velo), 0.05); }
 
   .ed-ruta-icon {
     width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
     display: grid; place-items: center;
-    ion-icon { font-size: 20px; color: #fff; }
+    ion-icon { font-size: 20px; color: var(--bx-text); }
   }
 
   .ed-ruta-info {
     flex: 1; min-width: 0;
     display: flex; flex-direction: column; gap: 2px;
-    strong { font-size: 15px; color: #fff; font-weight: 700; letter-spacing: -0.1px; }
+    strong { font-size: 15px; color: var(--bx-text); font-weight: 700; letter-spacing: -0.1px; }
     span { font-size: 12px; color: var(--bx-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
 
   .ed-ruta-salida {
-    font-size: 12px; font-weight: 700; color: var(--bx-green); flex-shrink: 0;
+    font-size: 12px; font-weight: 700; color: var(--bx-green-bright); flex-shrink: 0;
     &.sin-horario { color: var(--bx-text-3); font-weight: 600; font-style: italic; }
   }
 
@@ -525,22 +220,22 @@
   margin: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   padding: 13px;
   border-radius: 14px;
-  background: rgba(255,255,255,0.06);
+  background: rgba(var(--pj-velo), 0.06);
   border: 1px solid var(--bx-line);
   color: var(--bx-text-2);
   font-size: 13px; font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.16s ease;
-  &:active { background: rgba(255,255,255,0.1); }
+  &:active { background: rgba(var(--pj-velo), 0.1); }
 
-  ion-icon { font-size: 16px; color: var(--bx-green); }
+  ion-icon { font-size: 16px; color: var(--bx-green-bright); }
 }
 
 // ---- MIS BOLETOS / DETALLE QR ----
 .boleto-row {
   .boleto-estado-tag {
-    font-size: 11px; font-weight: 700; color: var(--bx-green);
+    font-size: 11px; font-weight: 700; color: var(--bx-green-bright);
     background: rgba(0,200,83,0.14); border: 1px solid rgba(0,200,83,0.3);
     padding: 3px 9px; border-radius: 10px; text-transform: uppercase;
     letter-spacing: 0.3px; flex-shrink: 0; margin-right: 4px;
@@ -556,74 +251,10 @@
   overflow-y: auto;
 }
 
-.sheet-bar {
-  width: 36px; height: 4px;
-  background: rgba(255,255,255,0.22);
-  border-radius: 2px;
-  margin: 0 auto 12px;
-}
-
-.sheet-row {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-
-  .sheet-info {
-    flex: 1; min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    // Sin el :not, esta regla le pisaría el color al estado (que es dato).
-    span:not(.bx-estado):not(.bs-senal) {
-      font-size: 13px; color: var(--bx-text-2);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-  }
-
-  .sheet-close { flex: none; margin-right: -6px; }
-}
-
-.sheet-route {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: rgba(255,255,255,0.05);
-
-  span {
-    font-size: 13px; color: var(--bx-text-2); font-weight: 600;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-}
-
-.sheet-grid {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.sg-cell {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255,255,255,0.05);
-
-  .sg-label { font-size: 11px; color: var(--bx-text-3); font-weight: 600; letter-spacing: 0.3px; }
-  strong { font-size: 15px; color: #fff; font-weight: 700; letter-spacing: -0.2px; }
-}
-
 @keyframes live-pulse {
   0% { box-shadow: 0 0 0 0 rgba(0, 224, 106, 0.55); }
   100% { box-shadow: 0 0 0 8px rgba(0, 224, 106, 0); }
 }
-
-.follow-btn { margin-top: 13px; }
-.share-btn { margin-top: 8px; }
 
 // ---- BARRA INFERIOR ----
 // Pegada abajo, como en las apps de transporte de referencia: cuatro
@@ -822,26 +453,6 @@
 }
 
 
-// ====== AJUSTES PARA MAPA CLARO ======
-// Todo el chrome es vidrio oscuro al 55-62%: pensado para posarse sobre un
-// mapa oscuro. Sobre terreno claro ese fondo deja pasar demasiada luz, el
-// panel se vuelve gris lavado y los textos secundarios quedan casi ilegibles.
-// Se sube la opacidad y se aclaran los grises secundarios; el chrome sigue
-// siendo oscuro (patrón habitual: interfaz oscura sobre mapa claro), sólo que
-// ahora con el contraste que necesita.
-.light-map {
-  .tb-logo,
-  .tb-search,
-  .tb-profile,
-  .mc-btn {
-    background: var(--bx-glass-strong);
-    border-color: var(--bx-line-strong);
-    box-shadow: 0 6px 24px rgba(0,0,0,0.34);
-  }
-
-  .tb-search span { color: var(--bx-text-2); }
-}
-
 // ---- Marca del lugar buscado ----
 // Un lugar no tiene ruta que dibujar, así que la única señal de "es acá" es
 // este pin. Va anclado por la punta (anchor: bottom), no por el centro.
@@ -876,30 +487,6 @@
 
 @media (min-width: 900px) {
   .sidebar-scrim { display: none; }
-}
-
-// Tirador para reabrir. Va pegado al borde izquierdo, a la altura de la mano.
-.sidebar-handle {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 1000;
-  width: 34px; height: 54px;
-  padding: 0;
-  border: 1px solid var(--bx-line-strong);
-  border-left: none;
-  border-radius: 0 16px 16px 0;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  box-shadow: 4px 0 18px rgba(0,0,0,0.34);
-  display: grid; place-items: center;
-  cursor: pointer;
-  transition: transform 0.16s ease, background 0.2s ease;
-
-  &:active { transform: translateY(-50%) scale(0.94); }
-  ion-icon { font-size: 18px; color: var(--bx-green-bright); }
 }
 
 // Cabecera del panel.
@@ -953,6 +540,6 @@
   cursor: pointer;
   transition: background 0.16s ease;
 
-  &:active { background: rgba(255,255,255,0.09); }
+  &:active { background: rgba(var(--pj-velo), 0.09); }
   ion-icon { font-size: 20px; color: var(--bx-text-2); pointer-events: none; }
 }

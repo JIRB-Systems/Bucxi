@@ -44,7 +44,7 @@
   }
 }
 
-.tar-gratis { color: var(--bx-green); font-weight: 700; }
+.tar-gratis { color: var(--bx-green-bright); font-weight: 700; }
 
 .tar-pie {
   margin: 8px 0 0;
@@ -63,7 +63,7 @@
   margin: -4px 0 8px;
   font-size: 13px;
   color: var(--bx-text);
-  ion-icon { font-size: 16px; color: var(--bx-green); flex: none; }
+  ion-icon { font-size: 16px; color: var(--bx-green-bright); flex: none; }
 }
 
 .rep-cuerpo { padding-bottom: 8px; }
@@ -83,7 +83,7 @@
     font-size: 13px;
     color: var(--bx-text);
   }
-  ion-icon { font-size: 16px; color: var(--bx-green); }
+  ion-icon { font-size: 16px; color: var(--bx-green-bright); }
   span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   small { font-size: 11px; color: var(--bx-text-3); white-space: nowrap; }
 }
@@ -107,13 +107,13 @@
   padding: 0 10px;
   border-radius: 12px;
   border: 1px solid var(--bx-line);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--pj-velo), 0.04);
   color: var(--bx-text);
   font: 700 13px/1 var(--bx-font);
   cursor: pointer;
 
-  ion-icon { font-size: 17px; color: var(--bx-green); }
-  &:hover:not([disabled]) { background: rgba(255, 255, 255, 0.08); }
+  ion-icon { font-size: 17px; color: var(--bx-green-bright); }
+  &:hover:not([disabled]) { background: rgba(var(--pj-velo), 0.08); }
   &:focus-visible { outline: 2px solid var(--bx-green); outline-offset: 2px; }
   &[disabled] { opacity: 0.5; cursor: default; }
 }
@@ -125,7 +125,7 @@
   padding: 10px 14px;
   border-radius: var(--bx-r-md);
   border: 1px solid var(--bx-line);
-  background: rgba(255,255,255,0.04);
+  background: rgba(var(--pj-velo), 0.04);
   > ion-icon { font-size: 18px; color: var(--bx-text-3); }
   .rs-pasaje-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .rs-pasaje-txt span { font-size: 13px; font-weight: 600; color: var(--bx-text); }

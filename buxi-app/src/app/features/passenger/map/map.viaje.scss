@@ -9,7 +9,7 @@
   margin-top: 12px;
   padding: 12px;
   border-radius: var(--bx-r-md);
-  background: rgba(255,255,255,0.055);
+  background: rgba(var(--pj-velo), 0.055);
   border: 1px solid var(--bx-line);
 
   > ion-icon { flex: none; font-size: 24px; color: var(--bx-blue-bright); margin-top: 1px; }
@@ -19,10 +19,6 @@
 }
 
 .vj-btn { margin-top: 10px; }
-
-// ---- Buscador con el destino elegido ----
-.tb-search span.con-destino,
-.desktop-topbar .dt-search span.con-destino { color: var(--bx-text); font-weight: 700; }
 
 // ---- Teléfono ----
 @media (max-width: 899px) {

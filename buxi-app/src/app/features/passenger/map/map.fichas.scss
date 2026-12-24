@@ -1,0 +1,199 @@
+// Las hojas y fichas que salen de abajo: la ruta, el bus y la parada. Todas
+// empiezan igual: un rótulo con el color de la línea y, al lado o debajo, la
+// cifra grande de cuánto falta.
+
+.route-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 16px 8px 4px;
+  border-radius: 16px;
+  background: var(--ruta);
+  color: var(--ruta-tinta);
+  box-shadow: var(--bx-shadow-2);
+
+  .route-back {
+    flex: none;
+    width: 44px; height: 44px;
+    padding: 0; border: 0;
+    border-radius: 12px;
+    display: grid; place-items: center;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    ion-icon { font-size: 24px; }
+  }
+
+  .route-header-info {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; gap: 2px;
+    > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    strong { font: 500 21px/1.2 var(--bx-font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+    span { font: 600 13px/1.3 var(--bx-font); }
+  }
+}
+
+.route-sheet, .bus-sheet, .parada-sheet {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--bx-bg-2);
+  box-shadow: var(--bx-shadow-3);
+  animation: sheet-in 0.28s var(--bx-ease);
+}
+
+.route-sheet {
+  z-index: 1000;
+  padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+// ---- Cuánto falta: la misma cifra en todos lados ----
+.cifra {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--bx-green-bright);
+  font-family: var(--bx-font-display);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+
+  b { font-size: 52px; font-weight: 500; line-height: 1; }
+  span { font-size: 17px; font-weight: 500; }
+}
+
+.rs-main { display: flex; align-items: center; gap: 16px; }
+
+.rs-info {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 2px;
+
+  .rs-label { font-size: 13px; font-weight: 600; color: var(--bx-text-2); }
+  > strong {
+    font: 600 20px/1.25 var(--bx-font); letter-spacing: -0.01em; color: var(--bx-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .rs-sub { font-size: 14px; line-height: 1.4; color: var(--bx-text-2); }
+  .rs-proximo {
+    display: flex; align-items: center; gap: 8px; margin-top: 6px;
+    > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+}
+
+// ---- Ficha del bus ----
+.bus-sheet {
+  z-index: 1500;
+  overflow: hidden;
+  padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 16px);
+  > *:not(.bs-rotulo) { margin-left: 16px; margin-right: 16px; }
+}
+
+.bs-rotulo {
+  padding: 8px 4px 10px 16px;
+  background: var(--ruta);
+  color: var(--ruta-tinta);
+}
+
+.sheet-bar {
+  width: 36px; height: 4px;
+  margin: 0 auto 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.bs-cab { display: flex; align-items: center; }
+
+.bs-destino {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 2px;
+  > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  strong { font: 500 28px/1.2 var(--bx-font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+  > span { font: 600 13px/1.3 var(--bx-font); }
+}
+
+.bs-btn {
+  flex: none;
+  width: 44px; height: 44px;
+  padding: 0; border: 0;
+  border-radius: 12px;
+  display: grid; place-items: center;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  ion-icon { font-size: 22px; }
+}
+
+.bs-principal {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.bs-llegada {
+  min-width: 0;
+  display: flex; flex-direction: column; gap: 2px;
+
+  .bs-label { font-size: 13px; font-weight: 600; color: var(--bx-text-2); }
+  strong {
+    font: 500 48px/1.1 var(--bx-font-display);
+    text-transform: uppercase;
+    color: var(--bx-green-bright);
+    font-variant-numeric: tabular-nums;
+  }
+  small { font-size: 13px; line-height: 1.4; color: var(--bx-text-2); }
+
+  // GPS viejo: nunca en verde ni en grande.
+  &--duda strong { font-size: 28px; line-height: 1.25; color: var(--bx-text); }
+}
+
+.bs-principal .bs-chips { flex: none; flex-direction: column; align-items: flex-end; }
+.bs-principal .bs-chips:first-child { flex-direction: row; }
+
+.bs-datos {
+  margin-top: 12px; margin-bottom: 0;
+  border-top: 1px solid var(--bx-line);
+
+  > div {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--bx-line);
+  }
+  dt { flex: none; font-size: 13px; color: var(--bx-text-2); }
+  dd {
+    min-width: 0; margin: 0;
+    font-size: 13px; color: var(--bx-text-2); font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    b { font-size: 14px; font-weight: 600; color: var(--bx-text); }
+  }
+}
+
+.bs-bus {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 12px;
+
+  .bx-bus-modelo--lado { display: block; flex: none; width: 92px; aspect-ratio: 200 / 56; }
+}
+.bs-bus-info {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 2px;
+  > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  strong { font-size: 14px; font-weight: 600; color: var(--bx-text); }
+  span { font-size: 13px; color: var(--bx-text-2); }
+}
+
+// Siguiéndolo: rótulo, cuánto falta y los dos botones. El mapa manda.
+.bus-sheet.chica {
+  .bs-datos, .bs-bus, .sheet-updated, .sheet-calificar { display: none; }
+  .bs-destino strong { font-size: 22px; }
+  .bs-principal { margin-top: 10px; }
+  .bs-llegada strong { font-size: 32px; }
+}

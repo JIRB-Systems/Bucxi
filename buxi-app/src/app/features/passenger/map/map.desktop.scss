@@ -29,10 +29,8 @@
   height: 56px; padding: 0 14px;
   border-radius: 20px;
   background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
   border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 10px 34px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.09);
+  box-shadow: 0 10px 34px rgba(0,0,0,0.42), inset 0 1px 0 rgba(var(--pj-velo), 0.09);
 
   .dt-logo {
     justify-self: start;
@@ -54,13 +52,13 @@
     width: 100%; max-width: 520px; margin: 0 auto;
     display: flex; align-items: center; gap: 10px;
     height: 38px; padding: 0 16px;
-    background: rgba(255,255,255,0.06);
+    background: rgba(var(--pj-velo), 0.06);
     border: 1px solid var(--bx-line-strong);
     border-radius: 999px; cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease;
 
     &:hover {
-      background: rgba(255,255,255,0.09);
+      background: rgba(var(--pj-velo), 0.09);
       border-color: rgba(0,224,106,0.45);
     }
 
@@ -85,7 +83,7 @@
     border-radius: 50%;
     overflow: hidden;
     display: grid; place-items: center;
-    background: rgba(255,255,255,0.07);
+    background: rgba(var(--pj-velo), 0.07);
     border: 1px solid var(--bx-line-strong);
     cursor: pointer;
     transition: border-color 0.16s ease, transform 0.16s ease;
@@ -124,17 +122,15 @@
   padding: 16px; overflow-y: auto;
   border-radius: 20px;
   background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
   border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 10px 34px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.09);
+  box-shadow: 0 10px 34px rgba(0,0,0,0.42), inset 0 1px 0 rgba(var(--pj-velo), 0.09);
 
   // Scrollbar discreta: la barra nativa de Windows sobre glass se ve pésimo.
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.18) transparent;
+  scrollbar-color: rgba(var(--pj-velo), 0.18) transparent;
   &::-webkit-scrollbar { width: 6px; }
   &::-webkit-scrollbar-thumb {
-    background: rgba(255,255,255,0.18); border-radius: 3px;
+    background: rgba(var(--pj-velo), 0.18); border-radius: 3px;
   }
 }
 
@@ -144,7 +140,7 @@
 
 .ds-section-header {
   display: flex; align-items: center; justify-content: space-between;
-  h3 { font-size: 13px; font-weight: 700; color: #fff; margin: 0; }
+  h3 { font-size: 13px; font-weight: 700; color: var(--bx-text); margin: 0; }
 
   .ds-clear-empresa {
     font-size: 11px; font-weight: 600; color: var(--bx-danger); cursor: pointer;
@@ -162,12 +158,12 @@
   padding: 8px; border-radius: 10px; cursor: pointer;
   border: 1px solid transparent;
   transition: background 0.12s, border-color 0.12s;
-  &:hover { background: rgba(255,255,255,0.05); }
+  &:hover { background: rgba(var(--pj-velo), 0.05); }
   &.active { background: rgba(0,200,83,0.1); border-color: rgba(0,200,83,0.3); }
 
   .empresa-logo {
     width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-    background: rgba(255,255,255,0.06);
+    background: rgba(var(--pj-velo), 0.06);
     display: grid; place-items: center; overflow: hidden;
     img { width: 100%; height: 100%; object-fit: cover; }
     ion-icon { font-size: 16px; color: var(--bx-text-3); }
@@ -175,12 +171,12 @@
 
   .empresa-info {
     flex: 1; min-width: 0; display: flex; flex-direction: column;
-    strong { font-size: 13px; color: #fff; font-weight: 600; }
+    strong { font-size: 13px; color: var(--bx-text); font-weight: 600; }
     span { font-size: 11px; color: var(--bx-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 
   .empresa-freq {
-    font-size: 11px; font-weight: 700; color: var(--bx-green); white-space: nowrap;
+    font-size: 11px; font-weight: 700; color: var(--bx-green-bright); white-space: nowrap;
   }
 }
 
@@ -188,7 +184,7 @@
 
 .ds-link {
   display: flex; align-items: center; justify-content: center; gap: 4px;
-  font-size: 12px; font-weight: 600; color: var(--bx-green); cursor: pointer;
+  font-size: 12px; font-weight: 600; color: var(--bx-green-bright); cursor: pointer;
   padding: 8px; border-radius: 8px;
   ion-icon { font-size: 13px; }
   &:hover { background: rgba(0,200,83,0.08); }
@@ -197,7 +193,7 @@
 // Translúcida, no sólida: dentro del panel glass un fondo opaco se lee como
 // un parche pegado encima.
 .ds-card {
-  background: rgba(255,255,255,0.055); border-radius: 14px;
+  background: rgba(var(--pj-velo), 0.055); border-radius: 14px;
   border: 1px solid var(--bx-line);
   padding: 12px; display: flex; flex-direction: column; gap: 8px;
 }
@@ -208,7 +204,7 @@
 
 .ds-salida-chip {
   font-size: 11px; font-weight: 700; color: var(--bx-text-2);
-  background: rgba(255,255,255,0.06);
+  background: rgba(var(--pj-velo), 0.06);
   border: 1px solid var(--bx-line);
   border-radius: 8px;
   padding: 3px 8px;
@@ -222,18 +218,18 @@
 
 .ds-bus-row {
   display: flex; align-items: center; gap: 8px; padding: 6px 0;
-  border-top: 1px solid rgba(255,255,255,0.05);
+  border-top: 1px solid rgba(var(--pj-velo), 0.05);
   &:first-of-type { border-top: none; }
-  ion-icon { font-size: 15px; color: var(--bx-green); flex-shrink: 0; }
-  strong { font-size: 12px; color: #fff; }
+  ion-icon { font-size: 15px; color: var(--bx-green-bright); flex-shrink: 0; }
+  strong { font-size: 12px; color: var(--bx-text); }
   .ds-bus-dist { flex: 1; font-size: 11px; color: var(--bx-text-3); }
-  .ds-bus-eta { font-size: 11px; font-weight: 700; color: var(--bx-green); }
+  .ds-bus-eta { font-size: 11px; font-weight: 700; color: var(--bx-green-bright); }
 }
 
 .ds-hint {
   flex-direction: row; align-items: center; gap: 10px;
-  ion-icon { font-size: 24px; color: var(--bx-green); flex-shrink: 0; }
-  strong { display: block; font-size: 13px; color: #fff; }
+  ion-icon { font-size: 24px; color: var(--bx-green-bright); flex-shrink: 0; }
+  strong { display: block; font-size: 13px; color: var(--bx-text); }
   span { font-size: 11px; color: var(--bx-text-3); }
 }
 
@@ -251,12 +247,12 @@
     padding: 0; border: 0;
     border-radius: 50%;
     display: grid; place-items: center;
-    background: rgba(255,255,255,0.06);
+    background: rgba(var(--pj-velo), 0.06);
     color: var(--bx-text);
     cursor: pointer;
     transition: background var(--bx-t-fast) var(--bx-ease);
 
-    &:hover { background: rgba(255,255,255,0.12); }
+    &:hover { background: rgba(var(--pj-velo), 0.12); }
     ion-icon { font-size: 20px; }
   }
 
@@ -273,7 +269,7 @@
 .ds-hoja {
   padding: 14px;
   border-radius: var(--bx-r-lg);
-  background: rgba(255,255,255,0.055);
+  background: rgba(var(--pj-velo), 0.055);
   border: 1px solid var(--bx-line);
 }
 
@@ -311,7 +307,7 @@
   #map { left: $shell; width: auto; }
 
   // Solo de teléfono.
-  .top-overlay, .route-sheet, .sheet-scrim, .sidebar-handle, .ds-close, .lp-grip { display: none; }
+  .top-overlay, .route-sheet, .ds-close { display: none; }
 
   // ---------- Barra lateral: el dock, en vertical ----------
   .dock {
@@ -323,7 +319,7 @@
     border-radius: 0;
     border: 0; border-right: 1px solid var(--bx-line);
     background: var(--bx-bg-1);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
+
     box-shadow: none;
     z-index: 1500;
 
@@ -347,7 +343,7 @@
     transition: background var(--bx-t-fast) var(--bx-ease);
 
     img { display: block; height: 30px; width: auto; }
-    &:hover { background: rgba(255,255,255,0.06); }
+    &:hover { background: rgba(var(--pj-velo), 0.06); }
     &:focus-visible { outline: 2px solid var(--bx-green-bright); outline-offset: 2px; }
   }
 
@@ -360,7 +356,7 @@
     transform: none;
     transition: background var(--bx-t-fast) var(--bx-ease);
 
-    &:hover { background: rgba(255,255,255,0.06); }
+    &:hover { background: rgba(var(--pj-velo), 0.06); }
     &:active { transform: none; }
 
     ion-icon { font-size: 22px; color: var(--bx-text-2); }
@@ -382,7 +378,7 @@
     height: 76px; padding: 0 16px;
     border: 0; border-radius: 0;
     background: none;
-    backdrop-filter: none; -webkit-backdrop-filter: none;
+
     box-shadow: none;
     // La barra en sí no atrapa el ratón: debajo de su parte derecha está el mapa.
     pointer-events: none;
@@ -405,7 +401,7 @@
     .dt-profile {
       width: 44px; height: 44px;
       background: var(--bx-glass);
-      backdrop-filter: var(--bx-glass-blur); -webkit-backdrop-filter: var(--bx-glass-blur);
+
       box-shadow: var(--bx-shadow-2);
       ion-icon { font-size: 20px; color: var(--bx-text); }
     }
@@ -422,7 +418,7 @@
     border-radius: 0;
     border: 0; border-right: 1px solid var(--bx-line);
     background: var(--bx-bg-2);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
+
     box-shadow: none;
     transform: none; opacity: 1; visibility: visible;
 
@@ -471,7 +467,7 @@
     border-radius: 0;
     border: 0; border-right: 1px solid var(--bx-line);
     background: var(--bx-bg-2);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
+
     box-shadow: none;
     transform: translateX(-10px);
 
@@ -563,7 +559,7 @@
     .dock-item.active:not(.dock-item--ajustes) {
       background: none;
       ion-icon, span { color: var(--bx-text-2); }
-      &:hover { background: rgba(255,255,255,0.06); }
+      &:hover { background: rgba(var(--pj-velo), 0.06); }
     }
   }
 

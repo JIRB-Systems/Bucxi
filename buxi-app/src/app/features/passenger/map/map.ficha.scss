@@ -1,12 +1,3 @@
-// ---- Agregados a la ficha del bus: su modelo y calificarlo ----
-.sheet-modelo {
-  display: flex; align-items: center; gap: 12px;
-  margin-top: 10px;
-
-  .bx-bus-modelo--lado { display: block; flex: none; width: 120px; aspect-ratio: 200 / 56; }
-  span { font-size: 13px; font-weight: 600; color: var(--bx-text-2); }
-}
-
 .sheet-calificar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   margin-top: 8px;
@@ -29,9 +20,9 @@
     cursor: pointer;
     transition: color 0.15s ease, transform 0.15s ease;
 
-    &.on { color: #ffc531; }
-    &:not(:disabled):hover { color: #ffc531; transform: scale(1.12); }
-    &:focus-visible { outline: 2px solid rgba(255,255,255,0.7); outline-offset: 1px; }
+    &.on { color: var(--pj-estrella); }
+    &:not(:disabled):hover { color: var(--pj-estrella); transform: scale(1.12); }
+    &:focus-visible { outline: 2px solid rgba(var(--pj-velo), 0.7); outline-offset: 1px; }
     &:disabled { cursor: default; }
   }
 }

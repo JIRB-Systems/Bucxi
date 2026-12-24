@@ -1,0 +1,319 @@
+// El tema de la app del pasajero. Redefine acá, y no en theme/variables.scss,
+// los colores que ya usan todas las hojas de esta pantalla: así el chofer, el
+// panel de empresa y la consola siguen igual.
+//
+// Dos cambios de fondo: las superficies son sólidas y casi neutras (antes, un
+// vidrio azul sobre un mapa azul: nada se despegaba de nada y el desenfoque
+// cuesta caro en un Android modesto), y el modo claro ahora es de toda la app,
+// no solo del mapa.
+
+.map-content {
+  --pj-velo: 255, 255, 255;
+  --pj-estrella: #ffc531;
+  --bx-bg-0: #0a0e13;
+  --bx-bg-1: #0f141b;
+  --bx-bg-2: #161c25;
+  --bx-bg-3: #1f2732;
+  --bx-bg-4: #2a3441;
+  --bx-text: #f3f6f9;
+  --bx-text-2: #b6c0cc;
+  --bx-text-3: #94a0af;
+  --bx-line: rgba(255, 255, 255, 0.09);
+  --bx-line-strong: rgba(255, 255, 255, 0.14);
+  --bx-glass: var(--bx-bg-2);
+  --bx-glass-strong: var(--bx-bg-2);
+  --dash-bg: var(--bx-bg-1);
+  --bx-btn-sec: #232c38;
+  --bx-btn-sec-hover: #2c3745;
+  --bx-shadow-2: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --bx-shadow-3: 0 -4px 24px rgba(0, 0, 0, 0.4);
+  --bx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.map-content.light-map {
+  --pj-velo: 16, 26, 40;
+  --pj-estrella: #a86a00;
+  --bx-bg-0: #e4e8ed;
+  --bx-bg-1: #f5f7f9;
+  --bx-bg-2: #ffffff;
+  --bx-bg-3: #eef1f5;
+  --bx-bg-4: #dfe4ea;
+  --bx-text: #10161e;
+  --bx-text-2: #434e5b;
+  --bx-text-3: #5a6572;
+  --bx-line: rgba(16, 26, 40, 0.1);
+  --bx-line-strong: rgba(16, 26, 40, 0.16);
+  --bx-btn-sec: #e9edf2;
+  --bx-btn-sec-hover: #dfe4ea;
+  // Los tonos "bright" son los que se usan como letra: sobre blanco van
+  // oscuros. El verde y el azul de los botones no cambian.
+  --bx-green-bright: #00702f;
+  --bx-green-soft: rgba(0, 150, 62, 0.1);
+  --bx-blue-bright: #1457ad;
+  --bx-blue-soft: rgba(47, 139, 255, 0.12);
+  --bx-danger: #bd221b;
+  --bx-danger-soft: rgba(189, 34, 27, 0.1);
+  --bx-warning: #865000;
+  --bx-warning-soft: rgba(255, 176, 32, 0.2);
+  --bx-shadow-1: 0 1px 2px rgba(16, 26, 40, 0.12);
+  --bx-shadow-2: 0 2px 10px rgba(16, 26, 40, 0.16);
+  --bx-shadow-3: 0 -4px 24px rgba(16, 26, 40, 0.16);
+}
+
+// Un solo foco, visible en los dos temas.
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible, input:focus-visible {
+  outline: 2px solid var(--bx-green-bright);
+  outline-offset: -2px;
+}
+.route-header button:focus-visible, .bs-rotulo button:focus-visible { outline-color: currentColor; }
+
+// ---- Rótulo de la línea ----
+// La insignia de ruta, como el rótulo del bus: Oswald en mayúscula sobre el
+// color de la línea. La altura de línea 1 cortaba la cola de la "g".
+.bx-ruta {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 5px;
+  font: 500 15px/1.4 var(--bx-font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.bx-ruta--lg { height: 32px; font-size: 19px; }
+
+// ---- Botones: planos, y nunca de menos de 44 px ----
+.bx-btn { --bx-btn-h: 44px; font-weight: 600; box-shadow: none; }
+.bx-btn--sm { padding: 0 14px; border-radius: 10px; font-size: 13px; }
+.bx-btn--lg { --bx-btn-h: 52px; }
+.bx-btn--pri, .bx-btn--info { border-color: transparent; }
+.bx-btn--sec { border-color: var(--bx-line); }
+.seguir, .rs-chip, .lp-filtros button, .pp-chip, .ab-no, .rep-btn { min-height: 44px; }
+.lp-atajo-editar, .sc-estrellas button { min-width: 44px; min-height: 44px; }
+.sc-estrellas { gap: 0; }
+.lp-sub button, .ds-clear-row button { min-height: 44px; }
+
+.ds-clear-row button, .ds-link, .dt-search, .dt-profile {
+  border: 0; background: none; font-family: var(--bx-font); cursor: pointer;
+}
+.ds-clear-row button { padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--bx-danger); }
+.ds-link { width: 100%; min-height: 44px; }
+
+// Etiquetas en minúscula: la mayúscula queda para los rótulos.
+.od-campo .od-label, .itin-resumen dt, .pp-seccion, .lp-sub, .ps-tit .ps-label, .ds-label, .boleto-estado-tag, .ay-titulo {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ed-ruta-salida.sin-horario { font-style: normal; }
+
+// ---- Hoja de inicio ----
+.cerca-hoja {
+  left: 0; right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bx-dock-alto));
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--bx-bg-2);
+  box-shadow: var(--bx-shadow-3);
+  transition: opacity 0.2s var(--bx-ease), transform 0.2s var(--bx-ease), visibility 0.2s;
+}
+.cerca-titulo { font: 600 17px/1.3 var(--bx-font); letter-spacing: 0; }
+.cerca-hoja[data-altura='mini'] .cerca-titulo { font-size: 14px; }
+.cerca-toggle-texto { gap: 0; }
+.cerca-linea { font-size: 13px; line-height: 1.35; }
+.cerca-fila { min-height: 84px; padding: 12px 16px; border-top-color: var(--bx-line); }
+.cerca-ruta { gap: 3px; .bx-ruta { margin-bottom: 3px; } }
+.cerca-hacia { font: 600 14px/1.35 var(--bx-font); color: var(--bx-text); }
+.cerca-hacia, .cerca-parada { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cerca-parada { font-size: 13px; line-height: 1.35; }
+.cerca-eta { gap: 0; }
+.cerca-llega { font-size: 12px; letter-spacing: 0; line-height: 1.3; }
+.cerca-min { font-size: 16px; b { font-size: 44px; font-variant-numeric: tabular-nums; } }
+.cerca-nada { font-size: 13px; }
+.cerca-horario { max-width: 150px; font-size: 14px; small { font-size: 12px; } }
+.cerca-vivo { font: 600 12px/1.3 var(--bx-font); }
+.cerca-pie {
+  border-top-color: var(--bx-line);
+  background: transparent;
+  padding: 10px 12px 12px 16px;
+  strong { font-size: 14px; font-weight: 600; }
+  span { font-size: 13px; line-height: 1.4; }
+}
+
+// ---- Tus paradas: filas, no tarjetas ----
+.fav-titulo { margin: 4px 16px; font-weight: 600; }
+.fav-fila {
+  padding: 8px 12px 8px 16px;
+  border-radius: 0;
+  border-top: 1px solid var(--bx-line);
+  background: none;
+  & + .fav-fila { margin-top: 0; }
+}
+
+// ---- Pestañas de abajo ----
+.dock { background: var(--bx-bg-1); }
+.dock-item { font-weight: 600; color: var(--bx-text-2); }
+.dock-item .dock-badge { background: var(--bx-danger); color: var(--bx-bg-1); box-shadow: 0 0 0 2px var(--bx-bg-1); }
+
+// ---- Listas ----
+.lp-search { height: 48px; border-radius: 12px; margin: 0 16px 12px; background: var(--bx-bg-3); input { font-size: 16px; } &:focus-within { border-color: var(--bx-green-bright); } input:focus-visible { outline: none; } }
+.lp-tabs { margin: 0 16px 12px; background: var(--bx-bg-3); button { min-height: 44px; font-weight: 600; color: var(--bx-text-2); &.on { background: var(--bx-bg-1); color: var(--bx-text); } } }
+.lp-filtros { margin: 0 16px 4px; button { font-weight: 600; border-radius: 10px; } }
+.lp-body { padding: 0 0 16px; }
+.lp-row {
+  padding: 14px 16px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--bx-line);
+  &:hover { background: rgba(var(--pj-velo), 0.04); }
+
+  .lp-info {
+    strong { font-size: 15px; font-weight: 600; }
+    .lp-trip, .lp-empresa { font-size: 13px; font-weight: 500; color: var(--bx-text-2); }
+    .lp-vivos { font-size: 13px; font-weight: 600; }
+  }
+}
+.lp-notif { padding: 14px 16px; border-radius: 0; border-bottom: 1px solid var(--bx-line); .lp-notif-meta { font-size: 12px; font-weight: 500; } &.nueva::before { left: 6px; width: 6px; height: 6px; margin-top: -3px; } }
+// Los colores de cada tipo de aviso son claros en los dos temas.
+.lp-notif .lp-notif-icon ion-icon, .lp-notif .lp-notif-tag { color: #0a0e13; }
+.lp-sub { margin: 4px 10px 0 16px; }
+.lp-atajos { margin: 0 16px 8px; }
+.lp-atajo-ic, .lp-place-icon, .lp-place-icon--reciente { background: var(--bx-bg-3); border: 0; color: var(--bx-text-2); ion-icon { color: inherit; } }
+.lp-atajo-btn small { font-size: 12px; line-height: 1.4; }
+.lp-atajo-txt strong { line-height: 1.35; }
+.lp-empty ion-icon { color: var(--bx-text-3); }
+.lp-empty span { color: var(--bx-text-2); }
+.lp-sponsored { margin: 8px 16px; background: var(--bx-bg-2); .lp-info .lp-trip { color: var(--bx-text-2); } &.anim-pulso { animation: none; } }
+.seguir { border-color: var(--bx-line-strong); }
+
+// ---- Perfil y ajustes ----
+.panel-scrim { background: rgba(4, 8, 14, 0.5); }
+.profile-panel { background: var(--bx-bg-1); box-shadow: none; }
+.pp-head { padding: 0 8px 16px 16px; }
+.pp-id {
+  strong { font: 500 24px/1.25 var(--bx-font-display); text-transform: uppercase; letter-spacing: 0; }
+  span { font-size: 13px; line-height: 1.4; }
+}
+.pp-links { padding: 8px 0 16px; }
+.pp-seccion { margin: 20px 16px 4px; font-size: 13px; color: var(--bx-text-2); &:first-child { margin-top: 8px; } }
+.pp-link {
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border-radius: 0;
+  ion-icon { color: var(--bx-text-2); }
+  .pp-txt > span, > span { font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .pp-txt small { font-size: 13px; line-height: 1.4; }
+}
+.pp-form { margin: 4px 16px 12px; input { height: 48px; font-size: 16px; background: var(--bx-bg-3); } label { font-size: 13px; letter-spacing: 0; color: var(--bx-text-2); } }
+.pp-segmento { background: var(--bx-bg-3); button { height: 44px; color: var(--bx-text-2); &.on { background: var(--bx-bg-1); color: var(--bx-text); } } }
+.pp-switch {
+  background: rgba(var(--pj-velo), 0.28);
+  border-color: transparent;
+  &.on { background: var(--bx-green); }
+}
+.pp-chip.on { background: var(--bx-green); }
+.pp-avatar.settings { background: var(--bx-bg-3); border-color: transparent; ion-icon { color: var(--bx-text-2); } }
+.pp-avatar--editable .pp-avatar-cam ion-icon { color: #fff; }
+// Salir no es peligroso; borrar la cuenta sí, y va aparte.
+.pp-logout { min-height: 48px; margin: 0 16px; border-color: var(--bx-line-strong); background: transparent; justify-content: center; }
+.pp-borrar { min-height: 44px; font-size: 13px; }
+
+// ---- Empresa, boletos, viajes, ayuda ----
+.ed-topbar { padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; .ed-info { strong { font-weight: 500; line-height: 1.25; } span { font-size: 13px; } } }
+.ed-back-btn .ed-back { margin: 0; padding: 0; }
+.ed-ver-todas { width: auto; min-height: 48px; padding: 0 16px; background: var(--bx-btn-sec); color: var(--bx-text); font-size: 14px; }
+.ed-ruta-row .ed-ruta-destino { font-size: 14px; }
+.ed-ruta-row .ed-ruta-origen, .ed-ruta-row .ed-ruta-salida { font-size: 13px; }
+
+// ---- Viaje ----
+.od-campos { gap: 0; }
+.od-campo { border: 0; border-radius: 8px; background: none; padding: 4px 8px; & + & { border-top: 1px solid var(--bx-line); border-radius: 0 0 8px 8px; } strong { line-height: 1.35; font-weight: 600; } strong.od-yo { color: var(--bx-blue-bright); } }
+.od-riel .od-punto--hasta { border-color: var(--bx-green); background: var(--bx-green); }
+.vj-titulo { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.vj-op { margin-top: 8px; padding: 14px; background: var(--bx-bg-3); border-color: transparent; }
+.vj-op-empresa { font-size: 13px; line-height: 1.3; }
+.vj-total strong { font-size: 36px; }
+.vj-paradas, .vj-espera { font-size: 13px; }
+.vj-espera { margin-top: 0; font-weight: 600; .vj-espera-linea { flex-wrap: wrap; row-gap: 2px; } small { font-size: 12px; font-weight: 500; color: var(--bx-text-2); } }
+.vj-precio { font: 600 16px/1.3 var(--bx-font); font-variant-numeric: tabular-nums; }
+.vj-tramo { font-family: var(--bx-font); font-size: 12px; font-variant-numeric: tabular-nums; }
+.vj-tramo--pie { color: var(--bx-text); background: var(--bx-bg-4); }
+.vj-nota { color: var(--bx-text-2); }
+.itin-ic { background: var(--bx-bg-3); }
+.itin-txt span { font-size: 13px; }
+.itin-resumen > div { border: 0; background: var(--bx-bg-3); }
+.itin-resumen dd { font: 500 22px/1.3 var(--bx-font-display); }
+
+// ---- Hoja de ruta: filas en vez de tarjetas de colores ----
+.llegar, .aviso-llegada {
+  margin-top: 0; padding: 10px 0;
+  border: 0; border-top: 1px solid var(--bx-line); border-radius: 0;
+  background: none;
+  strong { font-weight: 600; }
+  span { font-size: 13px; }
+}
+.aviso-llegada.activo { background: none; border-color: var(--bx-line); }
+.rs-detalle > .llegar:first-child, .rs-detalle > .aviso-llegada:first-child { margin-top: 14px; }
+.itin-resumen { margin-bottom: 16px; }
+.rec { margin-top: 0; }
+.rec-toggle { min-height: 48px; font-weight: 600; line-height: 1.3; .rec-cuenta { font: 500 13px/1.3 var(--bx-font); color: var(--bx-text-2); } }
+.rec-parada { font-size: 14px; }
+.rec-bus { font-size: 13px; }
+.rec-tu { font: 600 11px/1 var(--bx-font); letter-spacing: 0; text-transform: none; }
+.rs-pill { border: 0; background: var(--bx-bg-3); &.live { background: var(--bx-green-soft); } }
+
+// ---- Parada ----
+.parada-sheet { left: 0; right: 0; bottom: 0; border: 0; border-radius: 20px 20px 0 0; background: var(--bx-bg-2); box-shadow: var(--bx-shadow-3); padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 12px); }
+.ps-tit strong { font: 500 22px/1.25 var(--bx-font-display); text-transform: uppercase; white-space: normal; }
+.ps-hacia, .ps-tit small { font-size: 13px; }
+.ps-cuando { font-variant-numeric: tabular-nums; }
+.ps-nota { font-size: 12px; color: var(--bx-text-2); }
+
+// ---- Cajón de empresas y panel de escritorio ----
+@media (max-width: 899px) {
+  .empresas-sidebar {
+    top: 0; left: 0; bottom: 0;
+    width: min(360px, 88vw);
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 12px 16px;
+    border: 0; border-radius: 0;
+    background: var(--bx-bg-1);
+    box-shadow: none;
+    transform: translateX(-100%);
+  }
+  .empresas-sidebar .ds-inicio { display: none; }
+  .ds-close { width: 44px; height: 44px; }
+}
+.ds-section-header h3 { font: 500 22px/1.25 var(--bx-font-display); letter-spacing: 0; text-transform: uppercase; }
+.ds-hint-line { font-size: 13px; }
+.empresa-row { padding: 12px 4px; min-height: 64px; flex-wrap: nowrap; .empresa-info { strong { font-size: 14px; } span { font-size: 13px; } } .empresa-dist, .empresa-freq { font-size: 12px; } }
+
+@media (min-width: 900px) {
+  .cerca-card, .fav-card, .ds-hoja { padding: 0; border: 0; background: none; border-radius: 0; overflow: visible; }
+  .cerca-cabeza, .cerca-fila, .cerca-pie, .fav-titulo, .fav-fila { padding-left: 4px; padding-right: 4px; }
+  .cerca-titulo { font: 500 22px/1.25 var(--bx-font-display); text-transform: uppercase; }
+  .ds-inicio { padding-bottom: 8px; border-bottom: 1px solid var(--bx-line); }
+  .empresas-sidebar { background: var(--bx-bg-1); padding-top: 88px; .od { padding-bottom: 12px; border-bottom: 1px solid var(--bx-line); margin-bottom: 16px; } }
+  .list-panel, .empresa-detail-screen { background: var(--bx-bg-1); }
+  .list-panel { padding-top: 16px; }
+  .desktop-topbar {
+    .dt-search { height: 52px; border: 1px solid var(--bx-line-strong); border-radius: 12px; background: var(--bx-bg-3); text-align: left; span { font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--bx-text); } ion-icon { font-size: 22px; color: var(--bx-green-bright); } }
+    .dt-profile { padding: 0; border: 1px solid var(--bx-line-strong); border-radius: 12px; background: var(--bx-bg-2); }
+  }
+  .dock-item.active { background: var(--bx-bg-3); span { color: var(--bx-text); } }
+  .bus-sheet, .parada-sheet { right: auto; bottom: 24px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); }
+  .parada-sheet { padding-bottom: 12px; }
+  .profile-panel { border-left: 1px solid var(--bx-line); }
+  .pp-head, .ed-topbar { padding-top: 0; }
+  .ed-topbar { padding-top: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+// La placa es blanca de día y de noche: su número no sigue al tema.
+.bx-placa { --bx-bg-1: #0a1628; }
+
+.bx-btn--sm { min-width: 44px; }
+.rs-asa-btn { min-height: 44px; }
+.mv-borrar, .ds-route-head .ds-back { width: 44px; height: 44px; }

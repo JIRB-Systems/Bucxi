@@ -1057,3 +1057,46 @@ export function htmlMarkerEl(className: string, innerHtml: string): HTMLDivEleme
   el.innerHTML = innerHtml;
   return el;
 }
+
+// El mapa oscuro del pasajero, más callado: el estilo de MapTiler pinta los
+// edificios de azul fuerte y las calles casi blancas, y encima de eso no se
+// distinguían ni los buses ni la línea de la ruta. Acá todo el fondo queda en
+// tinta neutra y lo único con color es lo de Buxci. Solo cambia propiedades de
+// pintura: no agrega capas ni pide nada más a la red.
+export function mapaNoche(map: maplibregl.Map): void {
+  const verdes = /forest|wood|grass|meadow|scrub|crop|park|cemetery|stadium/i;
+  for (const l of map.getStyle()?.layers ?? []) {
+    if (l.id.startsWith('buxi') && l.id !== 'buxi-buildings-3d') continue;
+    const fuente = (l as any)['source-layer'] as string | undefined;
+    const pinta = (prop: string, valor: any) => {
+      try { map.setPaintProperty(l.id, prop as any, valor); } catch { /* no aplica a esta capa */ }
+    };
+    if (l.type === 'background') pinta('background-color', '#11171e');
+    else if (l.type === 'fill-extrusion') {
+      pinta('fill-extrusion-color', ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 0], 0, '#1c252f', 60, '#273240']);
+    }
+    else if (l.type === 'fill') {
+      if (fuente === 'water') pinta('fill-color', '#0a1a29');
+      else if (fuente === 'building') {
+        pinta('fill-color', '#1a222b');
+        pinta('fill-outline-color', '#222c37');
+      } else if (fuente !== 'transportation') pinta('fill-color', verdes.test(l.id) ? '#13201d' : '#141b23');
+    } else if (l.type === 'line') {
+      if (fuente === 'waterway') pinta('line-color', '#0a1a29');
+      else if (fuente === 'boundary') pinta('line-color', '#33404f');
+      else if (fuente === 'transportation' && !/rail|ferry|cable/i.test(l.id)) {
+        const borde = /outline/i.test(l.id);
+        pinta('line-color', borde ? '#0d1218'
+          : /highway/i.test(l.id) ? '#46566a'
+          : /major|tunnel$/i.test(l.id) ? '#374555' : '#28333f');
+      }
+    } else if (l.type === 'symbol') {
+      if (fuente === 'transportation_name' && !/shield|junction/i.test(l.id)) pinta('text-color', '#94a3b4');
+      else if (fuente === 'place') pinta('text-color', '#dfe6ee');
+      else if (fuente === 'poi') { pinta('text-opacity', 0.6); pinta('icon-opacity', 0.55); }
+      if (fuente === 'place' || fuente === 'transportation_name') {
+        if (!/shield|junction/i.test(l.id)) pinta('text-halo-color', '#0d1218');
+      }
+    }
+  }
+}

@@ -20,7 +20,7 @@ import {
   CalidadSenal, LlegadaMostrada, calidadSenal, haceTexto, mostrarLlegada, proximaParada,
 } from '../../../core/utils/eta';
 import { OpcionViaje, RutaParaViaje, SinViaje, planificarViaje } from '../../../core/utils/viaje';
-import { createMap, desplazamientoLibre, lugaresDelMapa, estiloCargo, soloParadasBuxci, paradasDelMapaBase, paradasMunicipalesPropias, capaComercios, CAPAS_TERMINALES_MAPA, htmlMarkerEl, set3DEnabled, enable3D, mapStyleUrl, tintLightMap, setRelieve, TipoMapa } from '../../../core/utils/maplibre';
+import { createMap, desplazamientoLibre, lugaresDelMapa, estiloCargo, soloParadasBuxci, mapaNoche, paradasDelMapaBase, paradasMunicipalesPropias, capaComercios, CAPAS_TERMINALES_MAPA, htmlMarkerEl, set3DEnabled, enable3D, mapStyleUrl, tintLightMap, setRelieve, TipoMapa } from '../../../core/utils/maplibre';
 import { logError } from '../../../core/utils/log';
 import { normalizarTelefono } from '../../../core/utils/telefono';
 import { claveValida, REGLA_CLAVE } from '../../../core/utils/clave';
@@ -152,7 +152,13 @@ type ParadaFavorita = { clave: string; nombre: string; lat: number; lng: number;
   templateUrl: './map.page.html',
   // El layout de escritorio vive aparte: junto con el móvil, la hoja superaba
   // el presupuesto de estilos por componente.
-  styleUrls: ['./map.favoritas.scss', './map.page.scss', './map.panels.scss', './map.desktop.scss', './map.llegar.scss', './map.viaje.scss', './map.cliente.scss', './map.tarifas.scss', './map.invitado.scss', './map.red.scss', './map.bus.scss', './map.buscador.scss', './map.cuenta.scss', './map.ficha.scss', './map.ayuda.scss', './map.abordo.scss'],
+  styleUrls: [
+    './map.favoritas.scss', './map.page.scss', './map.inicio.scss', './map.fichas.scss', './map.panels.scss',
+    './map.paneles.scss',
+    './map.desktop.scss', './map.llegar.scss', './map.viaje.scss', './map.cliente.scss', './map.tarifas.scss',
+    './map.invitado.scss', './map.red.scss', './map.bus.scss', './map.buscador.scss', './map.cuenta.scss',
+    './map.ficha.scss', './map.ayuda.scss', './map.abordo.scss', './map.tema.scss',
+  ],
   standalone: false,
 })
 export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter, ViewDidEnter {
@@ -355,7 +361,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
 
   // ---- Chrome flotante ----
   @ViewChild('compassNeedle') compassNeedle?: ElementRef<HTMLElement>;
-  navVisible = true;
   profilePanelOpen = false;
   // Panel aparte: el avatar abre IDENTIDAD (datos, favoritos, sesion) y el
   // dock abre AJUSTES (preferencias). Antes ambos abrian el mismo panel.
@@ -366,7 +371,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
   // se recuerda, para que la próxima vez vuelva a abrir liviano.
   is3D = false;
   profile: UserProfile | null = null;
-  private navIdleTimer: any = null;
   private initialCenter: [number, number] = [-84.0907, 9.9281];
 
   // ---- Modo seguimiento ----
@@ -765,6 +769,18 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
   // 'casa' y 'trabajo': se está guardando ese lugar, no armando un viaje.
   buscarPara: 'destino' | 'origen' | 'casa' | 'trabajo' = 'destino';
 
+  readonly ATAJOS = [
+    { k: 'casa' as const, t: 'Casa', i: 'home' },
+    { k: 'trabajo' as const, t: 'Trabajo', i: 'briefcase' },
+  ];
+
+  // Casa o Trabajo: si está guardado arma el viaje; si no, lo pide.
+  irAAtajo(k: 'casa' | 'trabajo') {
+    const lugar = this.lugaresGuardados[k];
+    if (lugar) this.elegirLugar(lugar);
+    else this.openSearch('', k);
+  }
+
   // ---- RECIENTES Y LUGARES GUARDADOS ----
   // Como "Seneste Rejser" de Rejseplanen: al abrir el buscador, los últimos
   // destinos y Casa/Trabajo a un toque. Viven en este teléfono (localStorage).
@@ -963,7 +979,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
       // Un solo panel a la vez: perfil, ajustes y listas comparten pantalla.
       this.profilePanelOpen = false;
       this.settingsPanelOpen = false;
-      this.navVisible = true;
       this.mostrarPanel();
     }
     if (this.activePanel === 'favoritos') await this.loadFavoritos();
@@ -2375,6 +2390,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     // quedaba para siempre tapando toda la pantalla.
     try {
       setRelieve(this.map, this.tipoMapa === 'relieve', this.darkMode);
+      if (this.darkMode) { try { mapaNoche(this.map); } catch {} }
       try { capaComercios(this.map, this.darkMode); } catch {}
       try { paradasDelMapaBase(this.map, this.darkMode); } catch {}
       // Vacías por ahora: así sus capas nacen debajo de los buses aunque la
@@ -2428,10 +2444,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     location.reload();
   }
 
-  // La barra inferior se esconde mientras el usuario manipula el mapa y vuelve
-  // ~2s después de que suelta. Los listeners viven FUERA de la zona de Angular:
-  // 'move' y 'rotate' disparan en cada frame y meterlos en la zona provocaría
-  // un ciclo de detección de cambios por frame.
   // ---- Gestos mientras se sigue un bus ----
   // Al tocar el mapa (zoom, arrastre, rueda) la ficha se esconde y la cámara
   // deja de moverse sola; al soltar, la ficha vuelve y el bus se centra de
@@ -2522,26 +2534,14 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
   private setupMapChrome() {
     this.engancharGestosSeguimiento();
     this.zone.runOutsideAngular(() => {
-      const hide = () => this.setNavVisible(false);
-      const scheduleShow = () => {
-        clearTimeout(this.navIdleTimer);
-        this.navIdleTimer = setTimeout(() => this.setNavVisible(true), 2000);
-      };
-
-      for (const ev of ['movestart', 'zoomstart', 'rotatestart', 'pitchstart']) {
-        this.map.on(ev as any, hide);
-      }
-      for (const ev of ['moveend', 'zoomend', 'rotateend', 'pitchend']) {
-        this.map.on(ev as any, scheduleShow);
-      }
-
-      // Si el pasajero arrastra el mapa con la lista de "Cerca tuyo" abierta,
-      // quiere ver el mapa: la hoja baja a resumen. Solo con 'dragstart', que
-      // es del usuario; 'movestart' también salta cuando la app mueve la
-      // cámara sola. No se recuerda: la próxima vez sigue abriendo como la dejó.
+      // Si el pasajero arrastra el mapa, quiere ver el mapa: la hoja de inicio
+      // baja a su altura chica, pero el buscador y las pestañas se quedan a
+      // mano (antes desaparecía todo por dos segundos). Solo con 'dragstart',
+      // que es del usuario; 'movestart' también salta cuando la app mueve la
+      // cámara sola. No se recuerda: la próxima vez abre como la dejó.
       this.map.on('dragstart', () => {
         this.usuarioMovioMapa = true;
-        if (this.cercaAltura === 'lista') this.zone.run(() => this.ponerCercaAltura('resumen', false));
+        if (this.cercaAltura !== 'mini') this.zone.run(() => this.ponerCercaAltura('mini', false));
       });
       // Zoom con los dedos o la rueda (trae originalEvent; el de la app, no):
       // el pasajero ya eligió qué mirar y el encuadre automático no lo pisa.
@@ -2565,14 +2565,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
         this.zone.run(() => { this.nowTs = Date.now(); });
       }, 1000);
     });
-  }
-
-  private setNavVisible(visible: boolean) {
-    // Con un panel abierto la barra se queda: el usuario no está explorando el
-    // mapa, está navegando la app.
-    if (!visible && (this.profilePanelOpen || this.settingsPanelOpen)) return;
-    if (this.navVisible === visible) return;
-    this.zone.run(() => { this.navVisible = visible; });
   }
 
   // ---- PANEL DE PERFIL ----
@@ -2614,7 +2606,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     if (this.settingsPanelOpen) {
       this.profilePanelOpen = false;
       this.activePanel = null;
-      this.navVisible = true;
       await this.loadPreferences();
     }
   }
@@ -2624,7 +2615,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     if (this.profilePanelOpen) {
       this.settingsPanelOpen = false;
       this.activePanel = null;
-      this.navVisible = true;
       this.resetProfileForm();
       await this.loadPreferences();
     } else {
@@ -2962,7 +2952,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
       // este paso ajusta el resto de la paleta), y va SIEMPRE: estaba adentro
       // del if de arriba, así que en 2D el modo claro quedaba con el estilo de
       // montaña crudo de MapTiler, con relieve y nombres en inglés.
-      if (!this.darkMode) { try { tintLightMap(this.map); } catch {} }
+      try { this.darkMode ? mapaNoche(this.map) : tintLightMap(this.map); } catch {}
       try { soloParadasBuxci(this.map); } catch {}
       // El estilo nuevo trae el mapa base limpio: las terminales y paradas
       // municipales hay que volver a ponerlas (antes que las de Buxi). Lo mismo
@@ -3072,7 +3062,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     // Si el estilo del mapa no cargó (sin red, clave rechazada), MapLibre no
     // deja agregar fuentes: el botón cambia igual y no se rompe.
     if (!this.mapReady) return;
-    try { set3DEnabled(this.map, this.is3D, this.darkMode); } catch (e) { logError('cambiar la vista 3D', e); }
+    try { set3DEnabled(this.map, this.is3D, this.darkMode); if (this.darkMode) mapaNoche(this.map); } catch (e) { logError('cambiar la vista 3D', e); }
     // El bus cambia de dibujo: parado en 3D, visto desde arriba en 2D.
     this.aplicarVistaBuses();
     // Mismo criterio que zoomDeVista: al aplanar se abre la vista para no
@@ -4373,18 +4363,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
   proximoPlaca: string | null = null;
   proximoDetalle: string | null = null;
 
-  // Cifras para la pizarra: "19" → ["1","9"]; llegando → ["<","1"]; sin dato,
-  // dos guiones (la pizarra no cambia de ancho cuando llega el número).
-  get etaDigitos(): string[] {
-    if (this.etaMinutes === null) return ['–', '–'];
-    if (this.etaMinutes === 0) return ['<', '1'];
-    return String(Math.min(this.etaMinutes, 999)).split('');
-  }
-
-  // Clave por posición y cifra: cuando una cifra cambia, Angular rehace solo
-  // esa paleta y la animación de giro corre solo en ella.
-  trackDigito = (i: number, d: string) => `${i}${d}`;
-
   // Las paradas de la ruta elegida, en orden, con los buses intercalados
   // donde van. En el teléfono arranca cerrado (la hoja ya es alta); en
   // escritorio, abierto.
@@ -5259,7 +5237,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     const escritorio = window.innerWidth >= 900;
     const padding = escritorio
       ? { top: 100, bottom: 110, left: 120, right: 120 }
-      : { top: 110, bottom: (this.hojaAlto || 300) + 56, left: 56, right: 76 };
+      : { top: 190, bottom: Math.min((this.hojaAlto || 300) + 40, window.innerHeight - 390), left: 56, right: 76 };
     this.map.fitBounds(bounds, { padding, duration: 700, maxZoom: 16 });
   }
 
@@ -5283,9 +5261,8 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
 
   // La hoja de inicio está a la vista (y los controles del mapa van encima).
   get cercaVisible(): boolean {
-    return !this.activeRuta && !this.viaje && !this.selectedBus && this.navVisible
-      && !this.activePanel && !this.sidebarOpen && !this.profilePanelOpen && !this.settingsPanelOpen
-      && (this.cercanas.length > 0 || !!this.paradaCercana || this.tieneUbicacion || this.favoritasVista.length > 0);
+    return !this.activeRuta && !this.viaje && !this.selectedBus
+      && !this.activePanel && !this.sidebarOpen && !this.profilePanelOpen && !this.settingsPanelOpen;
   }
 
   // ---- Tres alturas de la hoja (teléfono) ----
@@ -6138,7 +6115,6 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     this.notifChannel = null;
     this.locationSub?.unsubscribe();
     if (this.envivoInterval) clearInterval(this.envivoInterval);
-    if (this.navIdleTimer) clearTimeout(this.navIdleTimer);
     if (this.clockInterval) clearInterval(this.clockInterval);
     if (this.staleCheckInterval) clearInterval(this.staleCheckInterval);
     if (this.cercanasTimer) clearTimeout(this.cercanasTimer);
