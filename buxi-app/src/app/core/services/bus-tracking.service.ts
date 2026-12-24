@@ -314,6 +314,11 @@ export class BusTrackingService implements OnDestroy {
         { event: 'INSERT', schema: 'public', table: 'bus_locations' },
         (payload) => {
           const location = payload.new as BusLocation;
+          // A quien no puede leer la fila (un invitado: bus_locations solo la
+          // leen las empresas) le llega el aviso sin datos. Eso no es un bus:
+          // se guardaba con id vacío y aparecía un bus "sin señal" falso.
+          if (payload.errors?.length || !location?.bus_id || !location.timestamp
+            || location.latitud == null || location.longitud == null) return;
           const current = this._busLocations.value;
           current.set(location.bus_id, location);
           this._busLocations.next(new Map(current));

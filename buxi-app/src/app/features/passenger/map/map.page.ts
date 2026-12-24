@@ -3752,6 +3752,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
   private busIcono = new Map<string, string>();
 
   private addOrUpdateBusMarker(location: BusLocation) {
+    if (!location?.bus_id) return;
     const heading = location.heading || 0;
     const previo = this.busLocationsMap.get(location.bus_id);
     this.busLastSeen.set(location.bus_id, Date.parse(location.timestamp) || Date.now());
@@ -3798,7 +3799,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
 
     // La ficha abierta y el modo seguimiento tienen que reflejar el punto nuevo,
     // no el que había cuando se tocó el bus.
-    if (this.selectedBus?.bus_id === location.bus_id) {
+    // Con `?.` y sin ficha abierta, un id vacío daba undefined === undefined
+    // y la ficha se abría sola.
+    if (this.selectedBus && this.selectedBus.bus_id === location.bus_id) {
       this.selectedBus = location;
     }
     if (this.followBusId === location.bus_id && !this.gestoSiguiendo && !this.fichaOculta) {
