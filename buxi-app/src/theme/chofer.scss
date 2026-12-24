@@ -1,0 +1,133 @@
+// ============================================================================
+// CHOFER: diálogos y avisos de Ionic. Se montan fuera de la página, así que no
+// los alcanzan los estilos de la pantalla. Todo cuelga de .ch-alerta y
+// .ch-aviso: ninguna otra parte de la app usa esas clases.
+//
+// El `ion-alert` del selector y los !important son por lo mismo que en
+// .buxi-alert (global.scss): Ionic inyecta su hoja después y en iOS le gana.
+// ============================================================================
+ion-alert.ch-alerta {
+  --ch-fondo: #0f141b;
+  --ch-tecla: #1f2732;
+  --ch-raya: rgba(255, 255, 255, 0.16);
+  --ch-borde: #7d8a99;
+  --ch-texto: #f3f6f9;
+  --ch-texto-2: #b6c0cc;
+  --ch-foco: #6cb0ff;
+  --backdrop-opacity: 0.72;
+  --background: var(--ch-fondo);
+  --width: min(calc(100vw - 32px), 440px);
+  --max-width: 440px;
+
+  &.ch-dia {
+    --ch-fondo: #ffffff;
+    --ch-tecla: #e9edf2;
+    --ch-raya: rgba(16, 22, 30, 0.18);
+    --ch-borde: #66727f;
+    --ch-texto: #10161e;
+    --ch-texto-2: #434e5b;
+    --ch-foco: #0f478e;
+  }
+
+  .alert-wrapper {
+    width: var(--width);
+    max-width: var(--max-width);
+    max-height: calc(100vh - 24px);
+    background: var(--ch-fondo) !important;
+    border: 1px solid var(--ch-raya);
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    outline: none !important; // recibe el foco al abrir; el anillo va en los botones
+  }
+  .alert-head { padding: 22px 20px 6px; text-align: left; }
+  .alert-title {
+    color: var(--ch-texto) !important;
+    font: 600 28px/1.15 var(--bx-font-display);
+    text-align: left;
+  }
+  .alert-message {
+    max-height: none;
+    padding: 4px 20px 16px;
+    color: var(--ch-texto-2) !important;
+    font: 500 17px/1.45 var(--bx-font);
+    text-align: left;
+  }
+
+  .alert-button-group {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 12px 20px 20px;
+  }
+  .alert-button {
+    flex: 1;
+    min-width: 0;
+    height: 60px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--ch-tecla);
+    color: var(--ch-texto);
+    font: 800 17px/1.15 var(--bx-font);
+    letter-spacing: 0;
+    text-transform: none;
+    .alert-button-inner { justify-content: center; }
+    &.ba-confirm { background: #00c853; color: #04140b; }
+    // Confirma, pero no es avanzar: sin verde.
+    &.ba-neutro { background: var(--ch-texto); color: var(--ch-fondo); }
+    &:focus-visible { outline: 3px solid var(--ch-foco); outline-offset: 2px; }
+  }
+
+  .alert-radio-group { max-height: 60vh; border: 0; }
+  .alert-tappable { height: auto; min-height: 56px; border-top: 1px solid var(--ch-raya); }
+  .alert-radio-label {
+    padding: 8px 12px 8px 62px;
+    color: var(--ch-texto) !important;
+    font: 600 18px/1.3 var(--bx-font);
+    white-space: normal;
+  }
+  .alert-radio-icon { left: 22px; width: 26px; height: 26px; border: 3px solid var(--ch-borde) !important; border-radius: 50%; }
+  .alert-radio-inner { inset: 0; width: 12px; height: 12px; margin: auto; border-radius: 50%; background-color: #04140b !important; }
+  [aria-checked='true'] {
+    .alert-radio-icon { border-color: #00c853 !important; background: #00c853; }
+    .alert-radio-label { font-weight: 800; }
+  }
+
+  .alert-input-group { padding: 4px 20px 8px; }
+  .alert-input {
+    min-height: 56px;
+    margin: 0;
+    padding: 14px;
+    border: 2px solid var(--ch-borde) !important;
+    border-radius: 10px;
+    background: var(--ch-fondo) !important;
+    color: var(--ch-texto) !important;
+    -webkit-text-fill-color: var(--ch-texto);
+    font: 600 18px/1.4 var(--bx-font);
+    &::placeholder { color: var(--ch-texto-2) !important; -webkit-text-fill-color: var(--ch-texto-2); opacity: 1; }
+  }
+}
+
+// Avisos cortos: fondo lleno y letra que se lee desde el asiento. Los colores
+// de Ionic se cambian por los de la pantalla: verde con tinta, ámbar con tinta
+// y rojo solo para lo que falló o el SOS.
+ion-toast.ch-aviso {
+  --background: #10161e;
+  --color: #ffffff;
+  --border-radius: 12px;
+  --box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  --max-width: 520px;
+  --start: 12px;
+  --end: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  &::part(message) { font: 700 18px/1.35 var(--bx-font); }
+  &::part(container) { min-height: 56px; }
+
+  &.ion-color-success { --ion-color-base: #00c853 !important; --ion-color-contrast: #04140b !important; }
+  &.ion-color-warning { --ion-color-base: #ffb020 !important; --ion-color-contrast: #1a1200 !important; }
+  &.ion-color-danger { --ion-color-base: #a8130c !important; --ion-color-contrast: #ffffff !important; }
+  &.ion-color-medium { --ion-color-base: #10161e !important; --ion-color-contrast: #ffffff !important; }
+}

@@ -1,0 +1,160 @@
+// ============================================================================
+// LAS MISMAS PIEZAS EN OTROS FORMATOS.
+// ============================================================================
+
+// ---- Teléfono acostado en el soporte ----
+// Lo que se lee a la izquierda, el mapa al medio y las teclas a la derecha,
+// en una columna que el pulgar alcanza. Nada se apila sobre el mapa.
+@media (max-height: 559.98px) and (orientation: landscape) {
+  .chofer-content {
+    --izq: calc(var(--ch-sal) + clamp(290px, 40vw, 350px));
+    --der: calc(var(--ch-sar) + 92px);
+  }
+  #chofer-map { left: var(--izq); right: var(--der); }
+
+  .cabina {
+    display: grid;
+    grid-template-columns: var(--izq) minmax(0, 1fr) var(--der);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    // El fondo de las dos columnas, de una sola pasada.
+    background: linear-gradient(var(--ch-fondo) 0 0) left / var(--izq) 100% no-repeat,
+                linear-gradient(var(--ch-fondo) 0 0) right / var(--der) 100% no-repeat;
+  }
+  .c-top { grid-area: 1 / 1 / 3 / 2; min-height: 0; overflow: hidden; }
+  .estado { padding-left: calc(var(--ch-sal) + 16px); }
+  .rotulo { padding-left: calc(var(--ch-sal) + 16px); }
+  .es-bus .bx-placa { display: none; }
+  .rv-fila { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .rv-parada strong { font-size: 27px; }
+  .rv-parada span { margin-bottom: 2px; }
+  .rv-dist b { font-size: 64px; }
+  .rv-riel { margin-top: 8px; }
+  .rv-despues { flex-direction: column; gap: 0; margin-top: 6px; }
+  .r-linea strong { font-size: 32px; }
+  // La franja roja ocupa más alto: cede la parada que sigue, no la distancia.
+  .es-caida + .rotulo .rv-despues { display: none; }
+
+  .avisos { grid-area: 1 / 2 / 2 / 3; }
+  .c-mapa { grid-area: 2 / 2 / 4 / 3; margin-top: 0; }
+
+  .c-bottom { display: contents; }
+  .acciones {
+    grid-area: 3 / 1 / 4 / 2;
+    margin: 0;
+    padding: 8px 12px calc(12px + var(--ch-sab)) calc(var(--ch-sal) + 12px);
+    pointer-events: auto;
+    .bt { padding: 0 10px; font-size: 17px; }
+  }
+  .fuera .track-btn { height: 68px; font-size: 25px; }
+  .teclas {
+    grid-area: 1 / 3 / 4 / 4;
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(56px, 1fr);
+    padding: 10px calc(var(--ch-sar) + 6px) calc(10px + var(--ch-sab)) 6px;
+    pointer-events: auto;
+  }
+  .tecla { height: auto; }
+
+  // Con el mapa solo, el mapa toma toda la pantalla.
+  .mapa-solo {
+    #chofer-map { left: 0; right: 0; }
+    .cabina { background: none; }
+    .c-top { align-self: start; }
+    .teclas, .acciones { display: none; }
+    .c-mapa { grid-column: 1 / 4; padding-left: calc(var(--ch-sal) + 12px); }
+  }
+
+  .panel { width: calc(var(--ch-sar) + 420px); }
+  .pp-head { padding-top: calc(var(--ch-sat) + 8px); padding-bottom: 8px; }
+
+  // Las hojas entran por el costado: por abajo quedaban dos filas a la vista.
+  .hoja {
+    left: auto; top: 0;
+    width: calc(var(--ch-sar) + 480px);
+    max-width: 100%;
+    height: auto;
+    padding-right: var(--ch-sar);
+    border-radius: 0;
+    transform: translateX(100%);
+    &.open { transform: none; }
+  }
+  .hs-head { padding-top: 8px; padding-bottom: 8px; }
+
+  .dlg { width: min(calc(100vw - 32px), 640px); padding: 16px 20px; }
+  .dlg h2 { font-size: 27px; }
+  .ck-lista { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+  .dlg-acciones { margin-top: 12px; }
+  .dlg-resumen dl {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    div { flex-direction: column; gap: 4px; }
+  }
+
+  .sr-card {
+    ion-icon { font-size: 84px; }
+    strong { font-size: 42px; }
+    p { margin-top: 6px; font-size: 20px; }
+  }
+  .sc-camara p { bottom: 10px; font-size: 16px; padding: 8px 16px; }
+  .sc-head { position: absolute; left: 0; right: 0; }
+  .sc-marco { width: 220px; height: 220px; }
+}
+
+// ---- Escritorio y tableta ancha ----
+// La consola mira esta pantalla: una columna con todo y el mapa al lado.
+@media (min-width: 900px) and (min-height: 560px) {
+  .chofer-content { --izq: 420px; }
+  #chofer-map { left: var(--izq); }
+
+  .cabina {
+    display: grid;
+    grid-template-columns: var(--izq) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .c-top { grid-area: 1 / 1 / 2 / 2; }
+  .c-bottom { grid-area: 3 / 1 / 4 / 2; }
+  .avisos { grid-area: 1 / 2 / 2 / 3; }
+  .c-mapa { grid-area: 2 / 2 / 4 / 3; margin-top: 0; padding: 20px; }
+
+  .panel {
+    grid-area: 2 / 1 / 3 / 2;
+    position: static;
+    width: auto;
+    min-height: 0;
+    transform: none;
+    visibility: visible;
+    transition: none;
+    border-top: 1px solid var(--ch-raya);
+  }
+  .velo-panel, .pp-close, .tb-menu, .pp-bus, .pp-sin { display: none; }
+  .pp-head { padding-top: 10px; padding-bottom: 10px; }
+  .pp-link { min-height: 48px; font-size: 17px; }
+  .pp-tema { padding-bottom: 12px; > span { margin-bottom: 6px; } }
+  .pp-links { margin-top: 0; }
+  .pp-cuerpo { padding-top: 0; padding-bottom: 0; }
+  .pp-logout { margin-top: 0; }
+
+  // En la compu no hace falta despejar el mapa: la columna no lo tapa.
+  .mapa-solo {
+    .rotulo, .c-bottom { display: block; }
+    .c-lado { display: flex; }
+    .toque-aviso { display: none; }
+    .c-mapa { padding-bottom: 20px; }
+  }
+
+  .hoja {
+    left: 0; right: auto; top: 0;
+    width: var(--izq);
+    height: auto;
+    border-radius: 0;
+    transform: translateX(-100%);
+    &.open { transform: none; }
+  }
+  .sr-acciones { width: 520px; margin: 0 auto 24px; }
+}
+
+// Tableta parada: la bandeja no se estira de lado a lado.
+@media (min-width: 600px) and (max-width: 899.98px) and (min-height: 560px) {
+  .teclas, .acciones { max-width: 620px; margin-inline: auto; }
+  .hoja { left: 50%; right: auto; width: 600px; margin-left: -300px; }
+}

@@ -388,3 +388,6 @@ ion-alert.buxi-alert {
 
   .alert-tappable:hover { background: rgba(255,255,255,0.04); }
 }
+
+// Diálogos y avisos de la pantalla del chofer (solo clases con prefijo ch-).
+@import "./theme/chofer.scss";

@@ -1,1040 +1,178 @@
+// ============================================================================
+// PANTALLA DEL CHOFER: colores, tipografía y esqueleto.
+//
+// Va en un soporte del tablero y se lee de reojo a 60 cm, así que:
+//   · nada translúcido ni desenfocado: fondos llenos, contraste de 7:1 en lo
+//     que se lee manejando, y barato de pintar en un teléfono de gama baja;
+//   · verde = en vivo y seguir; ámbar = corregí algo; rojo = SOS y sin señal,
+//     nada más. "Terminar ruta" no es una emergencia y va neutro.
+//
+// Las hojas: rotulo (cabecera y avisos), mapa (SOS, cámara y bandeja), panel,
+// hojas (listas, escáner y diálogos) y formatos (acostado y escritorio).
+// ============================================================================
 .chofer-content {
+  // Ionic mide mal el alto tras la transición desde el login (ver
+  // fixContentOffset): se fija en 0.
+  --offset-top: 0px;
+  --offset-bottom: 0px;
   --padding-top: 0;
   --padding-bottom: 0;
   --padding-start: 0;
   --padding-end: 0;
-  // Esta página no tiene ion-header/ion-footer, así que --offset-top y
-  // --offset-bottom siempre deberían ser 0. Pero tras la transición de
-  // Ionic desde el login, Ionic mide mal y deja --offset-top pegado a la
-  // altura completa del viewport (un bug de su cálculo interno, no de esta
-  // app) -- duplicando la altura real de .inner-scroll y empujando todo el
-  // contenido (el mapa incluido) 100% de la pantalla hacia arriba. Fijar
-  // estas variables en 0 evita depender de ese cálculo.
-  --offset-top: 0px;
-  --offset-bottom: 0px;
+
+  // ---- Noche ----
+  --ch-fondo: #0f141b;
+  --ch-tecla: #1f2732;
+  --ch-tecla-2: #2a3441;
+  --ch-raya: rgba(255, 255, 255, 0.16);
+  --ch-borde: #7d8a99;      // el contorno de un control: 3:1 o más
+  --ch-texto: #f3f6f9;
+  --ch-texto-2: #b6c0cc;
+  --ch-verde-txt: #00e06a;
+  --ch-azul-txt: #6cb0ff;
+  --ch-ambar-txt: #ffb020;
+  // ---- Iguales de día y de noche ----
+  --ch-verde: #00c853;
+  --ch-ambar: #ffb020;
+  --ch-rojo: #a8130c;       // con blanco encima, 7:1
+  --ch-tinta: #04140b;
+
+  --ch-sat: env(safe-area-inset-top, 0px);
+  --ch-sab: env(safe-area-inset-bottom, 0px);
+  --ch-sal: env(safe-area-inset-left, 0px);
+  --ch-sar: env(safe-area-inset-right, 0px);
+
+  --background: var(--ch-fondo);
+  --color: var(--ch-texto); // ion-content pinta el texto con esta, no con `color`
+  color: var(--ch-texto);
+  font-family: var(--bx-font);
+  font-variant-numeric: tabular-nums;
 }
 
-// inset:0 + scrollY=false en el ion-content, igual que #map del pasajero.
-// Sin esto el ion-content scrollea (los paneles absolutos le suman altura) y
-// el topbar -- unica entrada al perfil y a cerrar sesion -- se va de pantalla.
+.chofer-content.dia {
+  --ch-fondo: #ffffff;
+  --ch-tecla: #e9edf2;
+  --ch-tecla-2: #d8dfe7;
+  --ch-raya: rgba(16, 22, 30, 0.18);
+  --ch-borde: #66727f;
+  --ch-texto: #10161e;
+  --ch-texto-2: #434e5b;
+  --ch-verde-txt: #005c26;
+  --ch-azul-txt: #0f478e;
+  --ch-ambar-txt: #6b3f00;
+}
+
 #chofer-map {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   z-index: 1;
 }
 
-// ---- TOPBAR: chofer + bus/ruta ----
-// Mismo vidrio oscuro que el mapa del pasajero: nada de tarjeta blanca
-// sólida cortando la escena del mapa.
-.top-overlay {
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  z-index: 1000;
-  padding: calc(env(safe-area-inset-top, 20px) + 12px) 14px 0;
-}
-
-// `inline-flex`, no `flex`: el contenedor se ajusta a su contenido en vez de
-// estirarse al ancho completo de `.top-overlay` — acá no hay buscador ni
-// nada más a la derecha que justifique una barra corrida de punta a punta.
-.topbar {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  max-width: calc(100% - 4px);
-  height: 56px;
-  padding: 0 16px 0 8px;
-  border-radius: 20px;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 4px 20px rgba(0,0,0,0.28);
-}
-
-.tb-avatar {
-  width: 40px; height: 40px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  display: grid; place-items: center;
-  overflow: hidden;
-  position: relative;
-  background: linear-gradient(135deg, rgba(0,200,83,0.22), rgba(0,200,83,0.08));
-  border: 1px solid rgba(0,200,83,0.3);
-  cursor: pointer;
-
-  ion-icon { font-size: 20px; color: var(--bx-green-bright); }
-  .av-photo {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%; object-fit: cover;
-  }
-}
-
-.tb-info {
-  min-width: 0;
-  max-width: 58vw;
-  display: flex; flex-direction: column;
-
-  strong {
-    font-size: 14px; font-weight: 700; color: #fff; letter-spacing: -0.1px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  span {
-    font-size: 12px; color: var(--bx-text-2); margin-top: 1px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .no-bus { color: var(--bx-danger); }
-}
-
-// Con bus asignado: la placa y, al lado, la ruta y el nombre del chofer.
-.tb-bus {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-}
-
-.tb-bus-ruta {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-
-  span {
-    max-width: 40vw;
-    font-size: 12px; color: var(--bx-text-2);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-}
-
-// Unica pista visible de que hay un menu detras. El avatar tambien abre el
-// panel, pero un avatar no se lee como boton: al mover cerrar sesion adentro
-// del panel, el chofer se quedaba sin forma evidente de salir.
-.tb-menu {
-  width: 36px; height: 36px;
-  flex-shrink: 0;
-  margin-left: 2px;
-  border-radius: 10px;
-  display: grid; place-items: center;
-  position: relative;
-  cursor: pointer;
-  background: rgba(255,255,255,0.07);
-  border: 1px solid var(--bx-line-strong);
-  transition: background 0.16s ease;
-  &:active { background: rgba(255,255,255,0.15); }
-
-  ion-icon { font-size: 20px; color: var(--bx-text-2); }
-}
-
-.tb-badge {
-  position: absolute;
-  top: -5px; right: -5px;
-  min-width: 17px; height: 17px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--bx-danger);
-  border: 2px solid rgba(10, 22, 40, 0.9);
-  display: grid; place-items: center;
-  font-size: 11px; font-weight: 800; color: #fff;
-  line-height: 1;
-}
-
-// ---- ESTADO DE TRANSMISIÓN ----
-// Debajo del perfil, no centrada — la ficha de arriba ya no ocupa todo el
-// ancho, así que centrarla la dejaba flotando sola, lejos de con quién va.
-.status-chip {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 20px) + 78px);
-  left: 14px;
-  z-index: 1000;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  color: var(--bx-text-2);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-
-  .live-dot {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--bx-text-3);
-  }
-
-  &.active {
-    color: #fff;
-    background: rgba(0, 200, 83, 0.22);
-    border-color: rgba(0, 200, 83, 0.4);
-
-    .live-dot {
-      background: var(--bx-green-bright);
-      animation: pulse 1.4s infinite;
-    }
-  }
-
-  &.paused {
-    color: var(--bx-warning);
-    background: rgba(255, 209, 102, 0.16);
-    border-color: rgba(255, 209, 102, 0.35);
-    .live-dot { background: var(--bx-warning); }
-  }
-
-  // Los envíos se están cayendo. Rojo y latiendo, como las alertas de
-  // velocidad: es un problema activo, no un estado de reposo como la pausa.
-  &.caida {
-    color: var(--bx-danger);
-    background: rgba(255, 84, 73, 0.18);
-    border-color: rgba(255, 84, 73, 0.42);
-    .live-dot { background: var(--bx-danger); animation: pulse 1.4s infinite; }
-  }
-}
-
-// ---- BOLETOS ESCANEADOS ----
-// Mismo lenguaje visual que .status-chip pero en el lado opuesto, para que
-// no compita con las alertas de velocidad/desvío que salen debajo del chip
-// de transmisión.
-.boletos-chip {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 20px) + 78px);
-  right: 14px;
-  z-index: 1000;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(0, 200, 83, 0.16);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid rgba(0, 200, 83, 0.32);
-  color: var(--bx-green-bright);
-  padding: 6px 13px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-
-  ion-icon { font-size: 14px; }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(1.3); }
-}
-
-// ---- ALERTA DE VELOCIDAD ----
-.speed-warning {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 20px) + 114px);
-  left: 14px;
-  z-index: 1000;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: rgba(255, 84, 73, 0.9);
-  color: #fff;
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: 0 4px 16px rgba(255, 84, 73, 0.4);
-  animation: pulse 1s infinite;
-
-  ion-icon { font-size: 15px; }
-
-  // Desvío usa la misma ficha con otro color; si las dos están activas a la
-  // vez, se apila debajo en vez de superponerse.
-  &.off-route {
-    background: rgba(255, 176, 32, 0.92);
-    &.stacked { top: calc(env(safe-area-inset-top, 20px) + 152px); }
-  }
-}
-
-// ---- BOTÓN DE EMERGENCIA ----
-// Se envía manteniéndolo presionado: el anillo blanco se llena en
-// --panico-ms. Un toque corto no envía nada.
-.panic-wrap {
-  position: absolute;
-  left: 14px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-
-.panic-btn {
-  position: relative;
-  // 48 y no 60: con 60 y su brillo rojo era lo más grande de la pantalla,
-  // más que el bus. Sigue siendo fácil de encontrar y de mantener apretado.
-  width: 48px; height: 48px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--bx-danger);
-  box-shadow: 0 3px 10px rgba(255, 84, 73, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  display: grid; place-items: center;
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  transition: transform 0.14s ease;
-
-  &:active { transform: scale(0.94); }
-  &[disabled] { opacity: 0.6; }
-
-  ion-icon { position: relative; font-size: 24px; color: #fff; }
-}
-
-.panic-anillo {
+// Columna en flujo: cada pieza ocupa su lugar y ninguna tapa a otra, tenga el
+// alto que tenga. La caja no recibe toques; sus piezas sí.
+.cabina {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-
-  circle {
-    fill: none;
-    stroke: #fff;
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-dasharray: 182.2;
-    stroke-dashoffset: 182.2;
-  }
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  overflow: hidden;
 }
 
-.panic-btn.cargando .panic-anillo circle {
-  animation: panico-llena var(--panico-ms, 1200ms) linear forwards;
+.c-top, .c-bottom, .aviso, .sos-barra, .sos, .mc-btn, .panel, .velo { pointer-events: auto; }
+
+button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+h2, p, dl, dd { margin: 0; }
+
+:is(button, input):focus-visible {
+  outline: 3px solid var(--ch-azul-txt);
+  outline-offset: 2px;
 }
 
-@keyframes panico-llena { to { stroke-dashoffset: 0; } }
-
-.panic-ayuda {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(10, 22, 40, 0.86);
-  color: #ffb3ae;
-  font: 800 9px/1 var(--bx-font);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  // Sin animación igual se ve que está "cargando": el anillo aparece entero.
-  .panic-btn.cargando .panic-anillo circle { animation: none; stroke-dashoffset: 0; }
-}
-
-// ---- PRÓXIMA PARADA ----
-// Una barra compacta que se lee de reojo: la parada a la izquierda y las
-// cifras a la derecha. Antes era una tarjeta alta en medio del mapa.
-.next-stop-card {
-  position: absolute;
-  left: 14px; right: 14px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
-  z-index: 1000;
-  display: flex; align-items: center; gap: 10px;
-  padding: 8px 12px 8px 8px;
-  background: var(--bx-glass-strong);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.34);
-
-  .ns-ic {
-    flex: none; display: grid; place-items: center;
-    width: 36px; height: 36px; border-radius: 11px;
-    background: var(--bx-green-soft); color: var(--bx-green-bright); font-size: 18px;
-  }
-
-  .ns-info {
-    flex: 1; min-width: 0;
-    display: flex; flex-direction: column; gap: 1px;
-    span { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bx-text-3); }
-    strong {
-      font-size: 16px; font-weight: 800; line-height: 1.2; color: var(--bx-text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-  }
-
-  .ns-cifras { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
-
-  .ns-dato {
-    display: flex; align-items: baseline; gap: 3px;
-    b { font-size: 20px; font-weight: 700; line-height: 1.05; color: var(--bx-green-bright); }
-    span { font-size: 11px; font-weight: 700; color: var(--bx-text-2); }
-  }
-
-  .ns-vel b { font-size: 13px; color: var(--bx-text-2); }
-}
-
-// ---- LOADING ----
 .loading-overlay {
   position: absolute;
-  inset: 0; z-index: 2000;
-  display: grid; place-items: center;
-  background: rgba(8, 16, 28, 0.72);
-  backdrop-filter: blur(4px);
-}
-
-.loading-pill {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--bx-glass-strong);
-  border: 1px solid var(--bx-line-strong);
-  padding: 14px 24px;
-  border-radius: 28px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-  span { font-size: 14px; color: var(--bx-text-2); font-weight: 500; }
-  ion-spinner { width: 20px; height: 20px; --color: var(--bx-green); }
-}
-
-// ---- CONTROLES FLOTANTES ----
-.map-controls {
-  position: absolute;
-  right: 14px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 116px);
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mc-btn {
-  width: 42px; height: 42px;
-  padding: 0;
-  border: 1px solid var(--bx-line-strong);
-  border-radius: 14px;
-  background: var(--bx-glass);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  box-shadow: 0 4px 18px rgba(0,0,0,0.3);
-  display: grid; place-items: center;
-  cursor: pointer;
-  transition: transform 0.14s ease;
-  &:active { transform: scale(0.9); }
-
-  ion-icon { font-size: 20px; color: var(--bx-text); }
-
-  &.mc-text {
-    font-size: 13px; font-weight: 800; color: var(--bx-text);
-    letter-spacing: 0.3px;
-  }
-
-  &.mc-warn ion-icon { color: var(--bx-warning); }
-  &.mc-brujula ion-icon { color: var(--bx-danger); }
-  .mc-brujula-aguja { display: grid; place-items: center; transition: transform 0.1s linear; }
-  &.mc-scan ion-icon { color: var(--bx-green-bright); }
-}
-
-// ---- CONTROL INFERIOR ----
-.bottom-control {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  padding: 0 16px calc(16px + env(safe-area-inset-bottom));
-
-  &.with-pause {
-    display: flex;
-    align-items: stretch;
-    gap: 10px;
-  }
-}
-
-// Los botones son .bx-btn; acá solo el tamaño, más grande que en el resto de
-// la app: se tocan con el bus encendido.
-.bottom-control .bx-btn {
-  --bx-btn-h: 56px;
-  font-size: 17px;
-  border-radius: 14px;
-}
-
-.pause-btn.on {
-  background: rgba(255, 209, 102, 0.22);
-  color: var(--bx-warning);
-  border-color: rgba(255, 209, 102, 0.4);
-}
-
-// ---- PANEL LATERAL DE PERFIL ----
-// Mismo panel deslizante que el del pasajero (misma paleta y mecánica).
-.panel-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 1600;
-  background: rgba(4, 10, 20, 0.5);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
-
-  &.open { opacity: 1; visibility: visible; }
-}
-
-.profile-panel {
-  position: absolute;
-  top: 0; right: 0;
-  z-index: 1700;
-  width: min(84vw, 340px);
-  height: 100%;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  padding: calc(env(safe-area-inset-top, 20px) + 18px) 0 calc(env(safe-area-inset-bottom, 0px) + 18px);
-  background: var(--bx-glass-strong);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border-left: 1px solid var(--bx-line);
-  box-shadow: -14px 0 40px rgba(0,0,0,0.45);
-  transform: translateX(100%);
-  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &.open { transform: translateX(0); }
-}
-
-.pp-head {
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 18px 18px;
-  border-bottom: 1px solid var(--bx-line);
-  flex-shrink: 0;
-}
-
-.pp-avatar {
-  width: 52px; height: 52px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid; place-items: center;
-  background: rgba(255,255,255,0.09);
-  border: 1px solid var(--bx-line-strong);
-  position: relative;
-
-  ion-icon { font-size: 24px; color: var(--bx-text-2); }
-  .av-photo {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%; object-fit: cover;
-  }
-}
-
-.pp-id {
-  flex: 1; min-width: 0;
-  display: flex; flex-direction: column; gap: 2px;
-
-  strong {
-    font-size: 15px; color: #fff; font-weight: 700;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  span {
-    font-size: 12px; color: var(--bx-text-2);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-}
-
-.pp-close { font-size: 22px; color: var(--bx-text-2); cursor: pointer; flex-shrink: 0; }
-
-.pp-links {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding: 10px 12px;
-}
-
-.pp-link {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 13px 12px;
+  padding: 14px 20px;
   border-radius: 12px;
-  cursor: pointer;
-  transition: background 0.16s ease;
-
-  &:active { background: rgba(255,255,255,0.07); }
-
-  ion-icon { font-size: 20px; color: var(--bx-text-3); flex-shrink: 0; }
-  span { flex: 1; font-size: 14px; color: var(--bx-text); font-weight: 500; }
-  .pp-chev { font-size: 15px; color: var(--bx-text-3); }
+  background: var(--ch-fondo);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  ion-spinner { color: var(--ch-verde-txt); }
 }
 
-// Anidado bajo .pp-link a propósito: el globo es un <span>, y la regla
-// `.pp-link span` (flex: 1, texto de 14px) le ganaba a un `.pp-badge` suelto
-// y lo estiraba hasta ocupar media fila.
-.pp-link .pp-badge {
-  flex: none;
-  min-width: 20px; height: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: var(--bx-danger);
-  display: grid; place-items: center;
-  font-size: 11px; font-weight: 800; color: #fff;
-}
-
-.pp-info-row {
+// ---- Botones ----
+.bt {
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 13px 12px;
-  color: var(--bx-text-2);
-
-  ion-icon { font-size: 20px; color: var(--bx-text-3); flex-shrink: 0; }
-  span { flex: 1; font-size: 13px; font-weight: 500; }
-  .no-bus { color: var(--bx-danger); }
-}
-
-.pp-form {
-  display: flex; flex-direction: column; gap: 6px;
-  margin: 2px 0 10px;
-  padding: 14px 12px;
-  border-radius: 14px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid var(--bx-line);
-
-  label {
-    font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
-    color: var(--bx-text-3); margin-top: 6px;
-    &:first-child { margin-top: 0; }
-  }
-
-  input {
-    height: 38px;
-    padding: 0 12px;
-    border-radius: 10px;
-    background: rgba(255,255,255,0.07);
-    border: 1px solid var(--bx-line);
-    color: #fff; font-size: 14px; font-family: inherit;
-    outline: none;
-    transition: border-color 0.16s ease;
-    &:focus { border-color: rgba(0, 224, 106, 0.55); }
-    &::placeholder { color: var(--bx-text-3); }
-  }
-}
-
-.pp-form-actions {
-  display: flex; gap: 8px; margin-top: 14px;
-}
-
-
-.pp-logout {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  margin: 0 18px;
-  flex-shrink: 0;
-  padding: 13px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 82, 82, 0.24);
-  background: rgba(255, 82, 82, 0.09);
-  cursor: pointer;
-  transition: background 0.16s ease;
-
-  &:active { background: rgba(255, 82, 82, 0.16); }
-
-  ion-icon { font-size: 20px; color: var(--bx-danger); }
-  span { font-size: 14px; color: var(--bx-danger); font-weight: 600; }
-}
-
-// ---- HISTORIAL DE VIAJES ----
-.historial-sheet {
-  position: absolute;
-  left: 12px; right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-  z-index: 1800;
-  max-height: min(64vh, 520px);
-  display: flex; flex-direction: column;
-  padding: 8px 0 16px;
-  border-radius: 24px;
-  background: var(--bx-glass-strong);
-  backdrop-filter: var(--bx-glass-blur);
-  -webkit-backdrop-filter: var(--bx-glass-blur);
-  border: 1px solid var(--bx-line-strong);
-  box-shadow: 0 14px 44px rgba(0,0,0,0.5);
-
-  opacity: 0; visibility: hidden;
-  transform: translateY(24px) scale(0.98);
-  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s;
-
-  &.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
-
-  .sheet-bar {
-    width: 36px; height: 4px;
-    background: rgba(255,255,255,0.22);
-    border-radius: 2px;
-    margin: 0 auto 12px;
-    flex-shrink: 0;
-  }
-}
-
-.hs-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 18px 12px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--bx-line);
-  margin-bottom: 6px;
-
-  strong { font-size: 15px; color: #fff; }
-  ion-icon { font-size: 22px; color: var(--bx-text-2); cursor: pointer; }
-}
-
-.hs-list {
-  overflow-y: auto;
-  padding: 4px 14px;
-}
-
-.hs-row {
-  display: flex; align-items: center; justify-content: space-between;
+  justify-content: center;
   gap: 10px;
-  padding: 11px 4px;
-  border-bottom: 1px solid var(--bx-line);
-  &:last-child { border-bottom: none; }
-}
-
-.hs-row-main {
   min-width: 0;
-  display: flex; flex-direction: column; gap: 1px;
-  strong { font-size: 14px; color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  span { font-size: 12px; color: var(--bx-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ch-tecla);
+  color: var(--ch-texto);
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+
+  ion-icon { font-size: 22px; flex: none; }
+  &:active { background: var(--ch-tecla-2); }
+  &.bt-pri { background: var(--ch-verde); color: var(--ch-tinta); }
+  &.bt-pri:active { background: #00a844; }
+  &[disabled] { background: var(--ch-tecla); color: var(--ch-texto-2); cursor: default; }
 }
 
-.hs-row-meta {
-  flex-shrink: 0;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+.cerrar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px; height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ch-tecla);
+  cursor: pointer;
+  ion-icon { font-size: 28px; }
+  &:active { background: var(--ch-tecla-2); }
 }
 
-.hs-badge {
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
-  color: var(--bx-warning);
-  &.done { color: var(--bx-green-bright); }
+// Mensajes sin leer: informa, no alarma.
+.globo {
+  display: grid;
+  place-items: center;
+  min-width: 24px; height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: #1457ad;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.hs-km { font-size: 12px; color: var(--bx-text-2); }
-
-.hs-empty {
-  padding: 30px 20px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--bx-text-2);
-}
-
-// ---- MENSAJES DE LA EMPRESA ----
-.msg-row {
-  flex-direction: column; align-items: stretch; gap: 4px;
-
-  .hs-row-main span {
-    font-size: 13px; color: var(--bx-text); white-space: normal; line-height: 1.4;
-  }
-  .hs-km { align-self: flex-end; }
-}
-
-// ---- MIS CALIFICACIONES ----
-.cal-summary {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 10px 18px 16px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--bx-line);
-  margin-bottom: 6px;
-
-  > strong { font-size: 32px; font-weight: 800; color: #fff; }
-  > span { font-size: 12px; color: var(--bx-text-2); }
-}
-
-.cal-stars, .cal-row-stars {
-  display: flex; gap: 2px;
-  ion-icon { font-size: 15px; color: var(--bx-warning); }
-}
-
-.cal-row {
-  flex-direction: column; align-items: stretch; gap: 4px;
-
-  .hs-row-main {
-    gap: 5px;
-    span { font-size: 13px; color: var(--bx-text-2); white-space: normal; }
-  }
-  .hs-km { align-self: flex-end; }
-}
-
-// ---- ESCÁNER DE BOLETOS (QR) ----
-.scanner-screen {
+.velo {
   position: absolute;
   inset: 0;
-  z-index: 2100;
-  display: flex; flex-direction: column;
-  background: var(--bx-bg-0);
-
-  opacity: 0; visibility: hidden;
-  transition: opacity 0.22s ease, visibility 0.22s;
+  z-index: 40;
+  background: rgba(4, 8, 13, 0.66);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease, visibility 0.18s;
   &.open { opacity: 1; visibility: visible; }
 }
-
-.sc-topbar {
-  display: flex; align-items: center; gap: 12px;
-  flex-shrink: 0;
-  padding: calc(env(safe-area-inset-top, 20px) + 12px) 16px 16px;
-
-  strong { font-size: 16px; color: #fff; }
-  .sc-close { font-size: 24px; color: var(--bx-text-2); cursor: pointer; padding: 4px; margin: -4px; }
-}
-
-.sc-camera {
-  flex: 1;
-  position: relative;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  overflow: hidden;
-
-  #qr-reader {
-    width: 100%; height: 100%;
-    ::ng-deep video { width: 100% !important; height: 100% !important; object-fit: cover; }
-    ::ng-deep img { display: none; } // oculta el logo/link que agrega html5-qrcode
-  }
-}
-
-.sc-frame {
-  position: absolute;
-  top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  width: 240px; height: 240px;
-  border: 3px solid rgba(0, 230, 118, 0.7);
-  border-radius: 20px;
-  box-shadow: 0 0 0 2000px rgba(0,0,0,0.35);
-  pointer-events: none;
-}
-
-.sc-hint {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 32px);
-  left: 24px; right: 24px;
-  text-align: center;
-  font-size: 13px; color: var(--bx-text-2);
-  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
-}
-
-.sc-loading {
-  position: absolute;
-  top: 16px; right: 16px;
-  --color: var(--bx-green-bright);
-}
-
-.sc-result {
-  flex: 1;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 24px;
-  padding: 24px;
-}
-
-.sr-card {
-  width: 100%; max-width: 340px;
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 32px 24px;
-  border-radius: 24px;
-  text-align: center;
-  border: 1px solid var(--bx-line);
-
-  ion-icon { font-size: 52px; margin-bottom: 6px; }
-  strong { font-size: 20px; color: #fff; }
-  span { font-size: 14px; color: var(--bx-text-2); }
-
-  &.ok {
-    background: rgba(0, 200, 83, 0.1);
-    border-color: rgba(0, 200, 83, 0.3);
-    ion-icon { color: var(--bx-green-bright); }
-  }
-  &.fail {
-    background: rgba(255, 84, 73, 0.1);
-    border-color: rgba(255, 84, 73, 0.3);
-    ion-icon { color: var(--bx-danger); }
-  }
-}
-
-.sc-again ion-icon { color: var(--bx-green-bright); }
-
-// El bloque del viaje dentro del panel solo existe en pantalla ancha.
-.pp-viaje { display: none; }
-
-// ============================================================================
-// ESCRITORIO Y TABLETA APAISADA
-//
-// En pantalla ancha —un escritorio, o la tableta apaisada en el tablero del
-// bus— se veía la pantalla del teléfono estirada: el botón de iniciar ruta de
-// lado a lado y los datos del viaje en fichas sueltas sobre el mapa.
-//
-// Ahora son dos zonas: un panel fijo con todo lo del viaje y el mapa en el
-// resto. El panel es el mismo `.profile-panel` del teléfono, que acá deja de
-// ser un cajón y queda siempre a la vista.
-//
-//   |        panel 400        |              mapa              |
-//
-// Los tamaños son más grandes que en el teléfono a propósito: esta pantalla se
-// lee de un vistazo, manejando.
-// ============================================================================
-@media (min-width: 900px) and (min-height: 560px) {
-  $panel: 400px;
-
-  #chofer-map { left: $panel; width: auto; }
-
-  // Las piezas que en el teléfono flotan sobre el mapa viven acá en el panel
-  // (son las mismas plantillas); sus copias sobre el mapa sobran.
-  .top-overlay,
-  .panel-scrim,
-  .pp-close,
-  .pp-info-row,
-  .chofer-content > .status-chip,
-  .chofer-content > .boletos-chip,
-  .chofer-content > .next-stop-card,
-  .chofer-content > .bottom-control { display: none; }
-
-  // ---------- Panel ----------
-  .profile-panel {
-    left: 0; right: auto;
-    width: $panel;
-    padding: 24px 0 18px;
-    border-left: 0; border-right: 1px solid var(--bx-line);
-    background: var(--bx-bg-2);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-    box-shadow: none;
-    transform: none;
-    z-index: 1001;
-    overflow-y: auto;
-  }
-
-  .pp-head { padding-bottom: 20px; }
-  .pp-id strong { font-size: 18px; }
-
-  // ---------- El viaje ----------
-  .pp-viaje {
-    display: flex; flex-direction: column; gap: 12px;
-    padding: 18px 16px;
-    border-bottom: 1px solid var(--bx-line);
-  }
-
-  .pv-bus {
-    display: flex; align-items: center; gap: 14px;
-    padding: 14px;
-    border-radius: var(--bx-r-lg);
-    background: rgba(255,255,255,0.055);
-    border: 1px solid var(--bx-line);
-
-    .pv-bus-icono {
-      flex: none;
-      width: 52px; height: 52px;
-      border-radius: var(--bx-r-md);
-      display: grid; place-items: center;
-      background: var(--bx-blue-soft);
-      color: var(--bx-blue-bright);
-      font-size: 26px;
-    }
-
-    .pv-bus-info {
-      min-width: 0;
-      display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-      strong {
-        font-size: 18px; font-weight: 800; color: var(--bx-text);
-        line-height: 1.1; letter-spacing: -0.02em;
-      }
-      span {
-        font-size: 14px; color: var(--bx-text-2);
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-    }
-
-    // Sin bus no hay viaje posible: se avisa en ámbar, no en rojo, porque no
-    // es un error de la app sino algo que resuelve la empresa.
-    &.sin-bus {
-      border-color: rgba(255, 176, 32, 0.3);
-      .pv-bus-icono { background: var(--bx-warning-soft); color: var(--bx-warning); }
-      .pv-bus-info strong { font-size: 18px; }
-    }
-  }
-
-  .pv-estado { display: flex; flex-wrap: wrap; gap: 8px; }
-
-  // Dentro del panel dejan de flotar: siguen el flujo y crecen.
-  .pp-viaje .status-chip,
-  .pp-viaje .boletos-chip {
-    position: static;
-    padding: 8px 14px;
-    font-size: 14px;
-    box-shadow: none;
-  }
-
-  .pp-viaje .next-stop-card {
-    position: static;
-    padding: 16px;
-    border-radius: var(--bx-r-lg);
-    background: var(--bx-green-soft);
-    border-color: rgba(0, 200, 83, 0.3);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-    box-shadow: none;
-
-    .ns-info {
-      strong { font-size: 18px; line-height: 1.2; white-space: normal; }
-      span { font-size: 11.5px; }
-    }
-    .ns-dato b { font-size: 22px; }
-  }
-
-  .pp-viaje .bottom-control {
-    position: static;
-    padding: 0;
-    margin-top: 4px;
-    display: flex; align-items: stretch; gap: 10px;
-  }
-
-  .pp-viaje .track-btn { height: 64px; font-size: 18px; }
-  .pp-viaje .pause-btn { width: 64px; height: 64px; }
-
-  // ---------- Enlaces ----------
-  .pp-links { padding-top: 10px; }
-  .pp-link {
-    min-height: 52px;
-    > span:not(.pp-badge) { font-size: 15px; }
-  }
-
-  // ---------- Sobre el mapa ----------
-  // Las alertas de manejo sí se quedan sobre el mapa, arriba y grandes: es
-  // donde está mirando quien maneja.
-  .speed-warning {
-    left: $panel + 16px; top: 18px;
-    padding: 10px 18px;
-    font-size: 16px;
-    ion-icon { font-size: 20px; }
-
-    &.off-route.stacked { top: 72px; }
-  }
-
-  .panic-wrap { left: $panel + 16px; bottom: 24px; }
-  .map-controls { right: 16px; bottom: 24px; }
-
-  // ---------- Viajes, calificaciones y mensajes: sobre el panel ----------
-  // En el teléfono suben como hoja; acá ocupan el panel y se cierran con la X.
-  .historial-sheet {
-    left: 0; right: auto; top: 0; bottom: 0;
-    width: $panel;
-    max-height: none;
-    padding: 22px 0 16px;
-    border-radius: 0;
-    border: 0; border-right: 1px solid var(--bx-line);
-    background: var(--bx-bg-2);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-    box-shadow: none;
-    transform: translateX(-10px);
-
-    &.open { transform: none; }
-    .sheet-bar { display: none; }
-  }
-
-  .hs-head strong { font-size: 20px; }
-}
-
-// Los dos botones del formulario de perfil, del mismo ancho.
-.pp-form-actions .bx-btn { flex: 1; }

@@ -1,0 +1,138 @@
+// ============================================================================
+// PANEL DEL CHOFER. Cajón por la derecha (el lado de la tecla Menú); en la
+// compu es una columna fija.
+// ============================================================================
+.panel {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 400px);
+  background: var(--ch-fondo);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.22s var(--bx-ease-out), visibility 0.22s;
+  &.open { transform: none; visibility: visible; }
+}
+
+.pp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(var(--ch-sat) + 14px) calc(var(--ch-sar) + 16px) 14px 16px;
+  border-bottom: 1px solid var(--ch-raya);
+}
+.pp-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  background: var(--ch-tecla);
+  overflow: hidden;
+  ion-icon { font-size: 26px; color: var(--ch-texto-2); }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+}
+.pp-id {
+  flex: 1;
+  min-width: 0;
+  strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.25; }
+  span { display: block; font-size: 15px; color: var(--ch-texto-2); overflow: hidden; text-overflow: ellipsis; }
+}
+
+.pp-cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px calc(var(--ch-sar) + 16px) calc(16px + var(--ch-sab)) 16px;
+}
+
+.pp-bus {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--linea);
+  color: var(--tinta);
+  div { min-width: 0; }
+  strong { display: block; font: 600 22px/1.2 var(--bx-font-display); }
+  span { font-size: 15px; font-weight: 700; }
+}
+.pp-bus .bx-placa { flex: none; }
+.pp-sin { padding: 14px; border-radius: 12px; background: var(--ch-tecla); font-size: 16px; font-weight: 700; }
+
+.pp-links { margin: 10px 0 14px; }
+.pp-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--ch-raya);
+  background: none;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  ion-icon { flex: none; font-size: 26px; color: var(--ch-texto-2); }
+  span { flex: 1; }
+  &:active { background: var(--ch-tecla); }
+}
+
+.pp-tema {
+  padding: 4px 6px 16px;
+  border-bottom: 1px solid var(--ch-raya);
+  > span { display: block; margin-bottom: 10px; font-size: 16px; font-weight: 700; color: var(--ch-texto-2); }
+}
+.segmento {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ch-tecla);
+  button {
+    min-height: 48px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .on { background: var(--ch-texto); color: var(--ch-fondo); }
+}
+.pp-logout { border-bottom: 0; margin-top: 6px; }
+
+.pp-form {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--ch-tecla);
+  label { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 700; }
+  input {
+    width: 100%;
+    height: 56px;
+    margin-bottom: 14px;
+    padding: 0 14px;
+    border: 2px solid var(--ch-borde);
+    border-radius: 10px;
+    background: var(--ch-fondo);
+    color: var(--ch-texto);
+    font: 600 18px/1 var(--bx-font);
+    &::placeholder { color: var(--ch-texto-2); opacity: 1; }
+  }
+}
+.pp-form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  .bt:not(.bt-pri) { background: var(--ch-tecla-2); }
+}

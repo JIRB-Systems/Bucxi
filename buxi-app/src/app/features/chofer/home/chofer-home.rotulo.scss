@@ -1,0 +1,175 @@
+// ============================================================================
+// CABECERA: franja de estado, rótulo y avisos.
+// ============================================================================
+.c-top { background: var(--ch-fondo); }
+
+// ---- Estado de la transmisión ----
+.estado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: calc(var(--ch-sat) + 8px) 16px 8px;
+  border-bottom: 1px solid var(--ch-raya);
+}
+.es-icono { flex: none; font-size: 24px; }
+.es-texto {
+  flex: 1;
+  min-width: 0;
+  strong { display: block; font-size: 18px; font-weight: 800; line-height: 1.2; }
+  span { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+}
+.es-bus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  .bx-ruta { height: 28px; border-radius: 5px; font: 500 16px/1.5 var(--bx-font-display); }
+}
+
+.es-vivo { .es-icono, strong { color: var(--ch-verde-txt); } }
+.es-fuera .es-texto span { color: var(--ch-texto-2); }
+
+// En pausa, buscando GPS y sin señal nadie ve el bus: la franja se llena.
+.es-pausa, .es-gps { background: var(--ch-ambar); color: #1a1200; border-color: transparent; }
+.es-caida {
+  background: var(--ch-rojo);
+  color: #fff;
+  border-color: transparent;
+  padding-bottom: 14px;
+  padding-top: calc(var(--ch-sat) + 14px);
+  .es-icono { font-size: 40px; }
+  strong { font: 600 30px/1.1 var(--bx-font-display); text-transform: uppercase; }
+  span { font-size: 16px; font-weight: 700; }
+}
+
+// ---- Rótulo ----
+.rotulo { padding: 14px 16px 16px; }
+
+.rv-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.rv-parada {
+  min-width: 0;
+  span { display: block; margin-bottom: 4px; font-size: 16px; font-weight: 700; color: var(--ch-texto-2); }
+  strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font: 600 29px/1.16 var(--bx-font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+}
+.rv-dist {
+  display: flex;
+  align-items: baseline;
+  flex: none;
+  gap: 5px;
+  b { font: 600 62px/0.95 var(--bx-font-display); font-variant-numeric: tabular-nums; }
+  span { font-size: 22px; font-weight: 800; }
+}
+
+.rv-riel {
+  height: 8px;
+  margin-top: 14px;
+  border-radius: 4px;
+  background: var(--ch-tecla-2);
+  overflow: hidden;
+  i { display: block; height: 100%; min-width: 8px; border-radius: 4px; background: var(--linea); }
+}
+.rv-despues {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ch-texto-2);
+  span:first-child { flex: none; color: var(--ch-texto); }
+}
+.rv-sigue { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+// Parado, el rótulo se enciende en el color de la línea, como el del bus.
+.r-linea {
+  background: var(--linea);
+  color: var(--tinta);
+  padding: 18px 16px;
+  strong {
+    display: block;
+    font: 600 36px/1.12 var(--bx-font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+}
+.rl-pie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.r-sin {
+  strong { display: block; font: 600 30px/1.15 var(--bx-font-display); text-transform: uppercase; }
+  p { margin-top: 6px; max-width: 34em; font-size: 16px; line-height: 1.45; color: var(--ch-texto-2); }
+}
+
+// ---- Avisos: bandas llenas y quietas ----
+// Un aviso que titila se lee peor justo cuando hay que leerlo.
+.avisos { display: flex; flex-direction: column; }
+.aviso, .sos-barra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 16px;
+  strong { font: 600 25px/1.15 var(--bx-font-display); }
+}
+.aviso {
+  background: var(--ch-ambar);
+  color: #1a1200;
+  ion-icon { flex: none; font-size: 30px; }
+  & + .aviso { border-top: 2px solid #1a1200; }
+}
+.sos-barra {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  background: var(--ch-rojo);
+  color: #fff;
+}
+.sb-riel {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  i {
+    display: block;
+    height: 100%;
+    background: #fff;
+    transform-origin: left;
+    animation: sos-llenar var(--panico-ms, 1200ms) linear forwards;
+  }
+}
+@keyframes sos-llenar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.toque-aviso {
+  align-self: center;
+  margin-top: 12px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--ch-fondo);
+  font-size: 16px;
+  font-weight: 700;
+  animation: toque-irse 3.5s linear forwards;
+}
+@keyframes toque-irse { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+
+// La animación global de "menos movimiento" dura 0,01 ms: la barra saldría
+// llena y diría que el SOS ya se mandó. Sin barra, alcanza con el texto.
+@media (prefers-reduced-motion: reduce) {
+  .sb-riel { display: none; }
+  .toque-aviso { animation: none; }
+}

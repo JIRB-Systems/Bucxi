@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
 import { formatNumber } from '@angular/common';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
@@ -16,10 +16,12 @@ import { GpsFondoService } from '../../../core/services/gps-fondo.service';
 import {
   createMap, set3DEnabled, distanceToPolylineMeters,
   paradasDelMapaBase, paradasMunicipalesPropias, desplazamientoLibre, lugaresDelMapa, mapaSobrio,
+  mapStyleUrl, enable3D, tintLightMap, soloParadasBuxci,
 } from '../../../core/utils/maplibre';
 import { ParadasMunicipalesService } from '../../../core/services/paradas-municipales.service';
 import { logError } from '../../../core/utils/log';
 import { colorSeguro } from '../../../core/utils/html';
+import { tintaSobre } from '../../../core/utils/marca';
 import {
   SpritesBus, SPRITE_PASO_MEDIO, cargarSpritesBus, dirDeSprite,
   registrarIconoBus as registrarSpriteBus,
@@ -28,11 +30,15 @@ import {
 import { supabaseClient } from '../../../core/supabase-client';
 import { suscribirCambios } from '../../../core/utils/live';
 import { RealtimeChannel } from '@supabase/supabase-js';
+import { TemaChofer, esDeDia, leerTema, guardarTema } from './tema-chofer';
 
 @Component({
   selector: 'app-chofer-home',
   templateUrl: './chofer-home.page.html',
-  styleUrls: ['./chofer-home.page.scss', './chofer-home.mapa.scss'],
+  styleUrls: [
+    './chofer-home.page.scss', './chofer-home.rotulo.scss', './chofer-home.mapa.scss',
+    './chofer-home.panel.scss', './chofer-home.hojas.scss', './chofer-home.formatos.scss',
+  ],
   standalone: false,
 })
 export class ChoferHomePage implements OnInit, OnDestroy {
@@ -41,6 +47,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   // Lo que se muestra donde iria la placa cuando no hay bus. Es un campo y no
   // un texto fijo porque "sin bus" y "fallo la carga" se veian identicos.
   sinBusTexto = 'Sin bus asignado';
+  falloBus = false;
   tracking = false;
   loading = true;
 
@@ -67,6 +74,9 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   historialOpen = false;
   loadingHistorial = false;
   viajesHistorial: Viaje[] = [];
+  // Sin red, la lista vacía decía "no tenés viajes": no es lo mismo.
+  falloHistorial = false;
+  falloCalificaciones = false;
 
   // ---- Desvío de ruta ----
   offRoute = false;
@@ -130,6 +140,9 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   loadingMensajes = false;
   misMensajes: MensajeChofer[] = [];
   mensajesNoLeidos = 0;
+  // Los que estaban sin leer al abrir la hoja: se marcan como nuevos mientras
+  // está abierta (en la base ya quedan leídos).
+  mensajesNuevos = new Set<string>();
 
   private map!: maplibregl.Map;
   private mapStarted = false;
@@ -210,14 +223,14 @@ export class ChoferHomePage implements OnInit, OnDestroy {
         if (!this.tracking || !this.ocupacion || !this.assignedBus) return;
         this.choferService.setOcupacion(this.assignedBus.id, this.ocupacion).catch(() => {});
       }, 30 * 60 * 1000);
-      const t = await this.toastCtrl.create({
+      const t = await this.toastCtrl.create({ ...this.formaAviso,
         message: nueva === 'lleno' ? 'Marcado como lleno: los pasajeros lo ven en el mapa' : 'Listo: los pasajeros ven que hay espacio',
         duration: 2200, position: 'top', color: nueva === 'lleno' ? 'warning' : 'success',
       });
       await t.present();
     } catch {
       this.ocupacion = antes;
-      const t = await this.toastCtrl.create({ message: 'No se pudo marcar. Revisá tu conexión', duration: 3000, position: 'top', color: 'danger' });
+      const t = await this.toastCtrl.create({ ...this.formaAviso, message: 'No se pudo marcar. Revisá tu conexión', duration: 3000, position: 'top', color: 'danger' });
       await t.present();
     }
   }
@@ -283,6 +296,70 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   private nextParadaIndex = 1;
   private segmentStartTime = 0;
 
+  // ---- DÍA Y NOCHE ----
+  // La pantalla va en el tablero: al sol, letra oscura sobre blanco se lee
+  // mucho mejor que al revés, y de noche el blanco encandila. En automático
+  // manda la altura del sol donde está el bus; el chofer puede fijarlo.
+  tema: TemaChofer = leerTema();
+  dia = this.tema === 'auto' ? esDeDia(new Date()) : this.tema === 'dia';
+  private mapaDeDia = this.dia;
+  private mapaListo = false;
+  private temaTimer: any = null;
+  private filasMunicipales: Parameters<typeof paradasMunicipalesPropias>[2] = [];
+
+  elegirTema(tema: TemaChofer) {
+    this.tema = tema;
+    guardarTema(tema);
+    this.actualizarTema();
+  }
+
+  private actualizarTema() {
+    this.dia = this.tema === 'auto'
+      ? esDeDia(new Date(), this.currentLat || undefined, this.currentLng || undefined)
+      : this.tema === 'dia';
+    // Cambiar el estilo borra el mapa y lo vuelve a bajar: sin red quedaría
+    // vacío. Se espera a que haya (se vuelve a mirar cada minuto).
+    if (!this.mapaListo || this.dia === this.mapaDeDia || this.transmisionCaida || !navigator.onLine) return;
+    this.pintarMapa();
+  }
+
+  // setStyle descarta las fuentes, las capas y los íconos propios: hay que
+  // rehacerlos cuando el estilo nuevo termina de cargar.
+  private pintarMapa() {
+    const dia = this.mapaDeDia = this.dia;
+    this.map.once('style.load', () => {
+      if (this.destroyed) return;
+      try { if (this.is3D) enable3D(this.map, !dia); } catch { /* sin relieve */ }
+      try { if (dia) tintLightMap(this.map); } catch { /* capa ausente */ }
+      try { soloParadasBuxci(this.map); } catch { /* capa ausente */ }
+      try { lugaresDelMapa(this.map, false); } catch { /* capa ausente */ }
+      if (!dia) try { mapaSobrio(this.map); } catch { /* capa ausente */ }
+      try { paradasDelMapaBase(this.map, !dia); } catch { /* capa ausente */ }
+      try { paradasMunicipalesPropias(this.map, !dia, this.filasMunicipales); } catch { /* capa ausente */ }
+      this.busIconReady = false;
+      this.busIconosRegistrados.clear();
+      this.ensureBusIcon();
+      if (this.rutaParadas.length >= 2) this.drawAssignedRoute();
+      if (this.flotaEtiquetas.size) this.renderFlota();
+      if (this.currentLat !== 0 || this.currentLng !== 0) this.updateUserMarkerLayer(this.currentLng, this.currentLat);
+    });
+    this.map.setStyle(mapStyleUrl(dia ? 'outdoor-v2' : 'streets-v2-dark'));
+  }
+
+  // Los diálogos y avisos de Ionic se montan fuera de la página: la clase les
+  // lleva el estilo del chofer y el modo (theme/chofer.scss).
+  private get claseAlerta(): string[] {
+    return this.dia ? ['ch-alerta', 'ch-dia'] : ['ch-alerta'];
+  }
+
+  // Debajo de la cabecera y no encima: un aviso tapaba el estado de la
+  // transmisión justo al arrancar.
+  private get formaAviso() {
+    const cabecera = this.elRef.nativeElement.querySelector('.c-top') as HTMLElement | null;
+    const ancho = window.innerWidth >= 900 || window.innerWidth > window.innerHeight;
+    return { cssClass: 'ch-aviso', positionAnchor: ancho ? undefined : cabecera ?? undefined };
+  }
+
   constructor(
     private supabase: SupabaseService,
     private choferService: ChoferService,
@@ -296,6 +373,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
 
   async ngOnInit() {
     window.addEventListener('online', this.alVolverLaRed);
+    this.temaTimer = setInterval(() => this.actualizarTema(), 60000);
     try {
       this.profile = await this.supabase.getProfile();
       if (this.profile) {
@@ -316,9 +394,10 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       // en el esquema impide la doble asignacion) -- terminaba en la misma
       // pantalla de "Sin bus asignado". El chofer no podia salir de ahi ni
       // saber por que.
-      this.sinBusTexto = 'Error al cargar';
-      const toast = await this.toastCtrl.create({
-        message: `No se pudo cargar tu asignacion: ${e?.message || 'error desconocido'}`,
+      this.sinBusTexto = 'No se pudo cargar tu bus';
+      this.falloBus = true;
+      const toast = await this.toastCtrl.create({ ...this.formaAviso,
+        message: `No se pudo cargar tu bus: ${e?.message || 'error desconocido'}`,
         duration: 6000,
         color: 'danger',
         position: 'top',
@@ -340,7 +419,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     const anterior = localStorage.getItem(key);
 
     if (anterior !== null && anterior !== firma && this.assignedBus) {
-      const toast = await this.toastCtrl.create({
+      const toast = await this.toastCtrl.create({ ...this.formaAviso,
         message: `Te asignaron: ${this.assignedBus.placa} · ${this.assignedBus.ruta?.nombre || 'Sin ruta'}`,
         duration: 4500,
         color: 'success',
@@ -398,13 +477,14 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   }
 
   private async initMap() {
+    this.mapaDeDia = this.dia;
     this.map = await createMap({
       container: 'chofer-map',
       center: [-84.0907, 9.9281],
       zoom: 15,
       pitch: this.is3D ? 50 : 0,
       threeD: this.is3D,
-      style: 'streets-v2-dark',
+      style: this.mapaDeDia ? 'outdoor-v2' : 'streets-v2-dark',
       // Un toque esconde y muestra los controles: con 3 px de tolerancia, el
       // dedo se movía apenas, contaba como arrastre y el toque no llegaba.
       clickTolerance: 10,
@@ -424,12 +504,12 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     const sobrio = () => {
       if (this.destroyed || !this.map) return;
       try { lugaresDelMapa(this.map, false); } catch {}
-      try { mapaSobrio(this.map); } catch {}
+      if (!this.mapaDeDia) try { mapaSobrio(this.map); } catch {}
     };
     sobrio();
     this.map.once('idle', sobrio);
-    try { paradasDelMapaBase(this.map, true); } catch {}
-    try { paradasMunicipalesPropias(this.map, true, []); } catch {}
+    try { paradasDelMapaBase(this.map, !this.mapaDeDia); } catch {}
+    try { paradasMunicipalesPropias(this.map, !this.mapaDeDia, []); } catch {}
     this.cargarParadasMunicipales();
 
     // Antes de empezar a posicionar nada: el marcador se crea en cuanto llega
@@ -448,6 +528,8 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       this.drawAssignedRoute();
     }
     if (!this.destroyed) await this.iniciarFlota();
+    this.mapaListo = true;
+    this.actualizarTema();
     // Al final: retomar un viaje necesita el mapa, el GPS y las paradas.
     if (!this.destroyed) await this.revisarViajeAbierto();
   }
@@ -456,7 +538,8 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     try {
       const filas = await this.paradasMunicipales.listar();
       if (this.destroyed || !this.map) return;
-      paradasMunicipalesPropias(this.map, true, filas);
+      this.filasMunicipales = filas;
+      paradasMunicipalesPropias(this.map, !this.mapaDeDia, filas);
     } catch (e) {
       logError('chofer: no se pudieron cargar las paradas municipales', e);
     }
@@ -490,14 +573,14 @@ export class ChoferHomePage implements OnInit, OnDestroy {
 
     const hora = new Date(ultimo.inicio).toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' });
     const alert = await this.alertCtrl.create({
-      cssClass: 'buxi-alert',
+      cssClass: this.claseAlerta,
       header: 'Tenés un viaje sin terminar',
       // La hora en es-CR ya termina en punto ("10:13 p. m."): no agregar otro.
       message: `Lo empezaste a las ${hora} y quedó abierto. ¿Lo seguís o lo das por terminado?`,
       backdropDismiss: false,
       buttons: [
-        { text: 'Terminarlo', handler: () => { this.terminarViajeAbierto(ultimo); } },
-        { text: 'Seguir viaje', handler: () => { this.startTracking(ultimo); } },
+        { text: 'Terminarlo', cssClass: 'ba-cancel', handler: () => { this.terminarViajeAbierto(ultimo); } },
+        { text: 'Seguir viaje', cssClass: 'ba-confirm', handler: () => { this.startTracking(ultimo); } },
       ],
     });
     await alert.present();
@@ -509,7 +592,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       await this.choferService.endViaje(viaje.distancia_km || 0);
     } catch (e) {
       logError('chofer: no se pudo terminar el viaje abierto', e);
-      const toast = await this.toastCtrl.create({ message: 'No se pudo terminar el viaje. Intentá de nuevo.', duration: 3000, color: 'danger', position: 'top' });
+      const toast = await this.toastCtrl.create({ ...this.formaAviso, message: 'No se pudo terminar el viaje. Intentá de nuevo.', duration: 3000, color: 'danger', position: 'top' });
       await toast.present();
     }
   }
@@ -553,12 +636,14 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     this.map.addLayer({
       id: 'chofer-route-bg', type: 'line', source: 'chofer-route',
       layout: { 'line-cap': 'round', 'line-join': 'round', visibility: routeVisibility },
-      paint: { 'line-color': color, 'line-width': 12, 'line-opacity': 0.12 },
+      // Un borde neutro y no un halo del mismo color: la línea se despega de
+      // la calle también cuando la ruta es amarilla y el mapa es claro.
+      paint: { 'line-color': this.mapaDeDia ? '#10161e' : '#0a0e13', 'line-width': 12, 'line-opacity': 0.85 },
     });
     this.map.addLayer({
       id: 'chofer-route-main', type: 'line', source: 'chofer-route',
       layout: { 'line-cap': 'round', 'line-join': 'round', visibility: routeVisibility },
-      paint: { 'line-color': color, 'line-width': 5, 'line-opacity': 0.9 },
+      paint: { 'line-color': color, 'line-width': 8 },
     });
 
     const features = this.rutaParadas.map((parada, i) => ({
@@ -586,16 +671,16 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       filter: ['==', ['get', 'isTerminal'], true],
       layout: {
         'text-field': ['get', 'nombre'],
-        'text-size': 11,
-        'text-offset': [0, 1.6],
+        'text-size': 14,
+        'text-offset': [0, 1.4],
         'text-anchor': 'top',
         'text-allow-overlap': false,
         'text-pitch-alignment': 'viewport',
         visibility: routeVisibility,
       },
       paint: {
-        'text-color': '#ffffff',
-        'text-halo-color': 'rgba(10, 22, 40, 0.95)',
+        'text-color': this.mapaDeDia ? '#10161e' : '#ffffff',
+        'text-halo-color': this.mapaDeDia ? '#ffffff' : 'rgba(10, 14, 19, 0.95)',
         'text-halo-width': 1.5,
       },
     });
@@ -958,15 +1043,15 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       id: this.FLOTA_LABEL_LAYER, type: 'symbol', source: this.FLOTA_SRC,
       layout: {
         'text-field': ['get', 'etiqueta'],
-        'text-size': 10,
+        'text-size': 13,
         'text-offset': this.offsetEtiquetaFlota(),
         'text-anchor': 'top',
         'text-allow-overlap': false,
         'text-pitch-alignment': 'viewport',
       },
       paint: {
-        'text-color': '#cfe0f2',
-        'text-halo-color': 'rgba(10, 22, 40, 0.95)',
+        'text-color': this.mapaDeDia ? '#10161e' : '#f3f6f9',
+        'text-halo-color': this.mapaDeDia ? '#ffffff' : 'rgba(10, 14, 19, 0.95)',
         'text-halo-width': 1.5,
       },
     });
@@ -1080,7 +1165,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
 
   async toggleTracking() {
     if (!this.assignedBus) {
-      const toast = await this.toastCtrl.create({
+      const toast = await this.toastCtrl.create({ ...this.formaAviso,
         message: 'No tenés un bus asignado. Contactá a tu empresa.',
         duration: 3000,
         color: 'warning',
@@ -1093,42 +1178,43 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     if (this.tracking) {
       await this.stopTracking();
     } else {
-      await this.showChecklistThenStart();
+      this.showChecklistThenStart();
     }
   }
 
-  // Checklist rápido antes de salir. Ionic sí soporta varios checkbox en un
-  // mismo alert (el bug de labels invisibles es específico de mezclar radio
-  // con texto, no de checkbox), así que esto no necesita encadenar alerts.
-  private async showChecklistThenStart() {
-    const alert = await this.alertCtrl.create({
-      cssClass: 'buxi-alert',
-      header: 'Antes de salir',
-      message: 'Confirmá que revisaste el bus.',
-      inputs: [
-        { name: 'items', type: 'checkbox', label: 'Frenos', value: 'frenos' },
-        { name: 'items', type: 'checkbox', label: 'Luces', value: 'luces' },
-        { name: 'items', type: 'checkbox', label: 'Espejos', value: 'espejos' },
-        { name: 'items', type: 'checkbox', label: 'Combustible', value: 'combustible' },
-      ],
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        { text: 'Iniciar ruta', handler: async (seleccionados: string[]) => {
-          if (!seleccionados || seleccionados.length < 4) {
-            const toast = await this.toastCtrl.create({ message: 'Marcá los 4 ítems antes de salir', duration: 2200, color: 'warning', position: 'top' });
-            await toast.present();
-            return false;
-          }
-          // El diálogo se cierra ya y el viaje arranca después. Antes quedaba
-          // abierto mientras hablaba con el servidor; el chofer volvía a tocar
-          // "Iniciar ruta" y cada toque abría un viaje nuevo (el 2 dic quedaron
-          // tres en el mismo segundo).
-          void this.startTracking();
-          return true;
-        }},
-      ],
-    });
-    await alert.present();
+  // ---- ANTES DE SALIR ----
+  // Las mismas cuatro revisiones, en un diálogo propio: filas grandes y un
+  // botón que dice cuántas faltan, en vez de dejar tocar y después retar.
+  readonly REVISION = ['Frenos', 'Luces', 'Espejos', 'Combustible'];
+  revisados = new Set<string>();
+  @ViewChild('dlgSalida') private dlgSalida?: ElementRef<HTMLDialogElement>;
+  @ViewChild('dlgResumen') private dlgResumen?: ElementRef<HTMLDialogElement>;
+
+  get faltanRevisar(): number {
+    return this.REVISION.length - this.revisados.size;
+  }
+
+  private showChecklistThenStart() {
+    this.revisados.clear();
+    this.dlgSalida?.nativeElement.showModal();
+  }
+
+  revisar(item: string) {
+    if (!this.revisados.delete(item)) this.revisados.add(item);
+  }
+
+  cancelarSalida() {
+    this.dlgSalida?.nativeElement.close();
+  }
+
+  confirmarSalida() {
+    if (this.faltanRevisar > 0) return;
+    // El diálogo se cierra ya y el viaje arranca después. Antes quedaba
+    // abierto mientras hablaba con el servidor; el chofer volvía a tocar
+    // "Iniciar ruta" y cada toque abría un viaje nuevo (el 2 dic quedaron
+    // tres en el mismo segundo).
+    this.dlgSalida?.nativeElement.close();
+    void this.startTracking();
   }
 
   // `retomar`: el viaje que quedó abierto (ver revisarViajeAbierto). Se sigue
@@ -1160,7 +1246,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       this.tracking = false;
       this.refrescarBusPropio();
       this.setRouteVisible(false);
-      const t = await this.toastCtrl.create({ message: 'No se pudo iniciar el viaje. Revisá tu conexión e intentá de nuevo', duration: 4000, color: 'danger', position: 'top' });
+      const t = await this.toastCtrl.create({ ...this.formaAviso, message: 'No se pudo iniciar el viaje. Revisá tu conexión e intentá de nuevo', duration: 4000, color: 'danger', position: 'top' });
       await t.present();
       return;
     }
@@ -1189,8 +1275,8 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     await this.iniciarGpsFondo();
     this.entrarEnManejo();
 
-    const toast = await this.toastCtrl.create({
-      message: retomar ? 'Viaje retomado — transmitiendo ubicación' : 'Viaje iniciado — transmitiendo ubicación',
+    const toast = await this.toastCtrl.create({ ...this.formaAviso,
+      message: retomar ? 'Viaje retomado' : 'Viaje iniciado',
       duration: 2000,
       color: 'success',
       position: 'top',
@@ -1201,7 +1287,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   private async vaciarCola() {
     const n = await this.choferService.vaciarColaReportes().catch(() => 0);
     if (n > 0) {
-      const t = await this.toastCtrl.create({
+      const t = await this.toastCtrl.create({ ...this.formaAviso,
         message: n === 1 ? 'Se envió el reporte que estaba pendiente' : `Se enviaron ${n} reportes pendientes`,
         duration: 3000, color: 'success', position: 'top',
       });
@@ -1243,13 +1329,15 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     // Sin red, estos dos awaits fallaban sin aviso y el viaje quedaba
     // "en_curso" para siempre. Se reintenta y, si no hay manera, se avisa:
     // al reabrir la app, revisarViajeAbierto lo ofrece retomar o cerrar.
+    this.cierrePendiente = false;
     try {
       await this.reintentar(() => this.choferService.updateBusStatus(this.assignedBus!.id, 'activo'));
       // Antes siempre mandaba 0 acá — la distancia real ya se venía sumando en
       // updatePosition() pero nunca se usaba al cerrar el viaje.
       await this.reintentar(() => this.choferService.endViaje(this.tripDistanceKm));
     } catch {
-      const t = await this.toastCtrl.create({ message: 'No se pudo cerrar el viaje en el servidor. Al abrir la app de nuevo vas a poder cerrarlo', duration: 6000, color: 'warning', position: 'top' });
+      this.cierrePendiente = true;
+      const t = await this.toastCtrl.create({ ...this.formaAviso, message: 'No se pudo cerrar el viaje en el servidor. Al abrir la app de nuevo vas a poder cerrarlo', duration: 6000, color: 'warning', position: 'top' });
       await t.present();
     }
 
@@ -1263,23 +1351,29 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   private async showTripSummary(duracionMin: number, paradasCumplidas: number) {
     const horas = Math.floor(duracionMin / 60);
     const mins = duracionMin % 60;
-    const duracionTexto = horas > 0 ? `${horas}h ${mins}min` : `${mins} min`;
+    const duracionTexto = horas > 0 ? `${horas} h ${mins} min` : `${mins} min`;
 
-    // Ionic no interpreta HTML en el mensaje (se veían los "<br>" escritos):
-    // van saltos de línea y la clase --lineas los respeta.
-    const km = formatNumber(this.tripDistanceKm, 'es-CR', '1.1-1');
-    const alert = await this.alertCtrl.create({
-      cssClass: ['buxi-alert', 'buxi-alert--lineas'],
-      header: 'Viaje completado',
-      message: `Duración: ${duracionTexto}\nDistancia: ${km} km\nParadas cumplidas: ${paradasCumplidas}`,
-      buttons: ['Listo'],
-    });
-    await alert.present();
+    this.resumen = {
+      duracion: duracionTexto,
+      km: formatNumber(this.tripDistanceKm, 'es-CR', '1.1-1'),
+      paradas: paradasCumplidas,
+    };
+    const dlg = this.dlgResumen?.nativeElement;
+    if (!dlg || this.destroyed) return;
     // Esperar a que lo cierren, no solo a presentarlo: onLogout() llama a
     // stopTracking() y despues monta su propio confirm. Sin esto los dos
-    // dialogos quedaban encima, y al confirmar la salida el resumen se
-    // quedaba huerfano sobre la pantalla de login.
-    await alert.onDidDismiss();
+    // dialogos quedaban encima.
+    const cerrado = new Promise<void>(r => dlg.addEventListener('close', () => r(), { once: true }));
+    dlg.showModal();
+    await cerrado;
+  }
+
+  resumen = { duracion: '', km: '', paradas: 0 };
+  // El resumen se abre encima del aviso flotante: también lo dice adentro.
+  cierrePendiente = false;
+
+  cerrarResumen() {
+    this.dlgResumen?.nativeElement.close();
   }
 
   // Pausa sin terminar el viaje (almuerzo, descanso corto): deja de mandar
@@ -1322,24 +1416,87 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     });
     if (r === 'sin-permiso') {
       const alert = await this.alertCtrl.create({
-        cssClass: 'buxi-alert',
+        cssClass: this.claseAlerta,
         header: 'Buxci necesita tu ubicación',
         message: 'Sin el permiso de ubicación el bus no aparece en el mapa de los pasajeros. Abrí los ajustes y elegí "Permitir mientras se usa la app".',
         buttons: [
-          { text: 'Ahora no', role: 'cancel' },
-          { text: 'Abrir ajustes', handler: () => this.gpsFondo.abrirAjustes() },
+          { text: 'Ahora no', role: 'cancel', cssClass: 'ba-cancel' },
+          { text: 'Abrir ajustes', cssClass: 'ba-confirm', handler: () => this.gpsFondo.abrirAjustes() },
         ],
       });
       await alert.present();
     }
   }
 
-  // El chip de estado tiene que decir la verdad: "Transmitiendo en vivo" con
-  // los envíos caídos es exactamente lo que el chofer no puede leer.
-  get estadoTransmisionTexto(): string {
-    if (this.paused) return 'En pausa';
-    if (!this.tracking) return 'Sin transmitir';
-    return this.transmisionCaida ? 'Sin señal · no se guarda' : 'Transmitiendo en vivo';
+  // La franja de estado tiene que decir la verdad: "En vivo" con los envíos
+  // caídos, o sin una sola lectura del GPS, es exactamente lo que el chofer no
+  // puede leer.
+  get estado(): 'fuera' | 'vivo' | 'gps' | 'pausa' | 'caida' {
+    if (!this.tracking) return 'fuera';
+    if (this.paused) return 'pausa';
+    if (this.transmisionCaida) return 'caida';
+    return this.currentLat === 0 ? 'gps' : 'vivo';
+  }
+
+  private readonly TEXTOS_ESTADO = {
+    fuera: ['Fuera de servicio', 'Los pasajeros no ven tu bus', 'ellipse-outline'],
+    vivo: ['En vivo', '', 'radio'],
+    gps: ['Buscando el GPS', 'Todavía no se transmite', 'locate'],
+    pausa: ['En pausa', 'No se transmite. Tocá Seguir', 'pause'],
+    caida: ['Sin señal', 'Tu bus no se actualiza. Reintentando', 'cloud-offline'],
+  };
+
+  get estadoTexto(): string { return this.TEXTOS_ESTADO[this.estado][0]; }
+  get estadoDetalle(): string { return this.TEXTOS_ESTADO[this.estado][1]; }
+  get estadoIcono(): string { return this.TEXTOS_ESTADO[this.estado][2]; }
+
+  // ---- Lo que dice el rótulo ----
+  // El color de la línea y la tinta que se lee encima.
+  get colorLinea(): string { return colorSeguro(this.assignedBus?.ruta?.color, '#8292aa'); }
+  get tintaLinea(): string { return tintaSobre(this.colorLinea); }
+
+  get distanciaValor(): string {
+    const km = this.nextParadaDistanceKm;
+    if (km === null) return '';
+    // Los metros, de 10 en 10: de a uno, la cifra cambia sin parar y llama la
+    // vista sin decir nada nuevo.
+    if (km < 0.995) return String(Math.round(km * 100) * 10);
+    return formatNumber(km, 'es-CR', km < 10 ? '1.1-1' : '1.0-0');
+  }
+
+  get distanciaUnidad(): string {
+    return (this.nextParadaDistanceKm ?? 0) < 0.995 ? 'm' : 'km';
+  }
+
+  // Posición de la próxima parada en el recorrido (la primera es la salida).
+  get paradaNumero(): number {
+    return this.nextParada ? this.rutaParadas.indexOf(this.nextParada) + 1 : 0;
+  }
+
+  get paradasTotal(): number { return this.rutaParadas.length; }
+
+  get paradaDespues(): string {
+    return this.paradaNumero ? this.rutaParadas[this.paradaNumero]?.nombre ?? '' : '';
+  }
+
+  // El viaje en marcha sin próxima parada: por qué.
+  get rotuloSinParada(): string {
+    if (this.currentLat === 0) return 'Esperando tu ubicación';
+    if (this.rutaParadas.length < 2) return 'Esta ruta no tiene paradas cargadas';
+    return 'Pasaste la última parada';
+  }
+
+  // "1 h 40 min" de un viaje cerrado.
+  duracionViaje(v: Viaje): string {
+    if (!v.fin || v.estado !== 'completado') return '';
+    const min = Math.round((Date.parse(v.fin) - Date.parse(v.inicio)) / 60000);
+    if (!(min > 0)) return '';
+    const h = Math.floor(min / 60), m = min % 60;
+    return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ');
+  }
+
+  estadoViaje(estado: string): string {
+    return ({ completado: 'Completado', cancelado: 'Cancelado', en_curso: 'En curso' } as Record<string, string>)[estado] ?? estado;
   }
 
   private async sendLocation() {
@@ -1541,9 +1698,9 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     // Sin estilo cargado (sin red, clave rechazada) MapLibre no deja tocar
     // capas: el botón cambia igual y no se rompe nada.
     if (!this.map) return;
-    try { set3DEnabled(this.map, this.is3D, true); } catch (e) { logError('chofer: cambiar la vista 3D', e); }
+    try { set3DEnabled(this.map, this.is3D, !this.mapaDeDia); } catch (e) { logError('chofer: cambiar la vista 3D', e); }
     // Los edificios con volumen nacen al prender el 3D: también apagados.
-    try { mapaSobrio(this.map); } catch {}
+    if (!this.mapaDeDia) try { mapaSobrio(this.map); } catch {}
     // El bus cambia de dibujo: parado en 3D (y manejando), visto desde arriba
     // en 2D.
     this.aplicarDibujoBuses();
@@ -1557,7 +1714,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     if (!this.profile?.empresa_id) return;
 
     const tipoAlert = await this.alertCtrl.create({
-      cssClass: 'buxi-alert',
+      cssClass: this.claseAlerta,
       header: 'Reportar incidente',
       inputs: [
         { name: 'tipo', type: 'radio', label: 'Atraso', value: 'Atraso', checked: true },
@@ -1566,8 +1723,8 @@ export class ChoferHomePage implements OnInit, OnDestroy {
         { name: 'tipo', type: 'radio', label: 'Otro', value: 'Otro' },
       ],
       buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        { text: 'Siguiente', role: 'confirm' },
+        { text: 'Cancelar', role: 'cancel', cssClass: 'ba-cancel' },
+        { text: 'Siguiente', role: 'confirm', cssClass: 'ba-confirm' },
       ],
     });
     await tipoAlert.present();
@@ -1576,17 +1733,17 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     const tipo = data?.values as string;
 
     const detalleAlert = await this.alertCtrl.create({
-      cssClass: 'buxi-alert',
+      cssClass: this.claseAlerta,
       header: tipo,
       message: 'Contale a tu empresa qué está pasando.',
-      inputs: [{ name: 'descripcion', type: 'textarea', placeholder: 'Detalles...' }],
+      inputs: [{ name: 'descripcion', type: 'textarea', placeholder: 'Qué pasó y dónde' }],
       buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        { text: 'Enviar', handler: async (d) => {
+        { text: 'Cancelar', role: 'cancel', cssClass: 'ba-cancel' },
+        { text: 'Enviar', cssClass: 'ba-confirm', handler: async (d) => {
           if (!d.descripcion?.trim()) return false;
           try {
             const r = await this.choferService.createReporteConCola(this.profile!.empresa_id!, this.profile!.id, tipo, d.descripcion.trim());
-            const toast = await this.toastCtrl.create({
+            const toast = await this.toastCtrl.create({ ...this.formaAviso,
               message: r === 'enviado' ? 'Reporte enviado a tu empresa' : 'Sin señal: el reporte se envía solo apenas vuelva la conexión',
               duration: r === 'enviado' ? 2500 : 4000,
               color: r === 'enviado' ? 'success' : 'warning',
@@ -1594,7 +1751,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
             });
             await toast.present();
           } catch {
-            const toast = await this.toastCtrl.create({ message: 'No se pudo enviar el reporte', duration: 2500, color: 'danger', position: 'top' });
+            const toast = await this.toastCtrl.create({ ...this.formaAviso, message: 'No se pudo enviar el reporte', duration: 2500, color: 'danger', position: 'top' });
             await toast.present();
           }
           return true;
@@ -1635,7 +1792,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     clearTimeout(this.panicoTimer);
     this.panicoTimer = null;
     this.panicoCargando = false;
-    const toast = await this.toastCtrl.create({
+    const toast = await this.toastCtrl.create({ ...this.formaAviso,
       message: 'Para enviar la alerta, mantené presionado el botón',
       duration: 2500,
       position: 'top',
@@ -1659,7 +1816,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       this.notificar(r === 'enviado' ? NotificationType.Success : NotificationType.Warning);
       // Sin señal la alerta no se pierde, pero el chofer tiene que saber que
       // todavía no llegó: puede necesitar llamar por teléfono mientras tanto.
-      const toast = await this.toastCtrl.create({
+      const toast = await this.toastCtrl.create({ ...this.formaAviso,
         message: r === 'enviado'
           ? 'Alerta enviada a tu empresa'
           : 'Sin señal: la alerta se envía sola apenas haya conexión. Si es urgente, llamá al 911',
@@ -1670,7 +1827,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       await toast.present();
     } catch {
       this.notificar(NotificationType.Error);
-      const toast = await this.toastCtrl.create({ message: 'No se pudo enviar la alerta', duration: 3000, color: 'danger', position: 'top' });
+      const toast = await this.toastCtrl.create({ ...this.formaAviso, message: 'No se pudo enviar la alerta', duration: 3000, color: 'danger', position: 'top' });
       await toast.present();
     } finally {
       this.sendingPanic = false;
@@ -1695,8 +1852,8 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   async openCalificaciones() {
     if (!this.assignedBus) {
       // Antes era un return a secas: se tocaba el boton y no pasaba nada.
-      const toast = await this.toastCtrl.create({
-        message: 'Las calificaciones son del bus que tengas asignado, y todavia no tenes uno.',
+      const toast = await this.toastCtrl.create({ ...this.formaAviso,
+        message: 'Las calificaciones son del bus que tengas asignado, y todavía no tenés uno.',
         duration: 3500,
         color: 'warning',
         position: 'top',
@@ -1706,6 +1863,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     }
     this.calificacionesOpen = true;
     this.loadingCalificaciones = true;
+    this.falloCalificaciones = false;
     try {
       this.misCalificaciones = await this.choferService.getCalificacionesDelBus(this.assignedBus.id);
       this.calificacionPromedio = this.misCalificaciones.length
@@ -1714,6 +1872,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     } catch {
       this.misCalificaciones = [];
       this.calificacionPromedio = null;
+      this.falloCalificaciones = true;
     } finally {
       this.loadingCalificaciones = false;
     }
@@ -1742,7 +1901,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
         () => {},
       );
     } catch {
-      const toast = await this.toastCtrl.create({ message: 'No se pudo acceder a la cámara', duration: 2500, color: 'danger', position: 'top' });
+      const toast = await this.toastCtrl.create({ ...this.formaAviso, message: 'No se pudo acceder a la cámara', duration: 2500, color: 'danger', position: 'top' });
       await toast.present();
       this.scannerOpen = false;
     }
@@ -1796,10 +1955,12 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     if (!this.profile) return;
     this.historialOpen = true;
     this.loadingHistorial = true;
+    this.falloHistorial = false;
     try {
       this.viajesHistorial = await this.choferService.getMyViajes(this.profile.id);
     } catch {
       this.viajesHistorial = [];
+      this.falloHistorial = true;
     } finally {
       this.loadingHistorial = false;
     }
@@ -1826,6 +1987,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     try {
       this.misMensajes = await this.choferService.getMisMensajes(this.profile.id);
       const noLeidos = this.misMensajes.filter(m => !m.leido);
+      this.mensajesNuevos = new Set(noLeidos.map(m => m.id));
       this.mensajesNoLeidos = 0;
       for (const m of noLeidos) {
         this.choferService.marcarMensajeLeido(m.id).catch(() => {});
@@ -1883,15 +2045,15 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     }
 
     const alert = await this.alertCtrl.create({
-      cssClass: 'buxi-alert',
+      cssClass: this.claseAlerta,
       header: 'Cerrar sesión',
-      message: '¿Estás seguro?',
+      message: 'Para volver a manejar vas a tener que entrar con tu correo y contraseña.',
       buttons: [
         { text: 'Cancelar', role: 'cancel', cssClass: 'ba-cancel' },
         {
           text: 'Cerrar sesión',
           role: 'confirm',
-          cssClass: 'ba-confirm',
+          cssClass: 'ba-neutro',
           handler: async () => {
             await this.supabase.signOut();
             this.router.navigate(['/auth/login'], { replaceUrl: true });
@@ -1932,6 +2094,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.destroyed = true;
     clearInterval(this.ocupacionTimer);
+    clearInterval(this.temaTimer);
     clearTimeout(this.volverTimer);
     clearTimeout(this.centrarTimer);
     clearTimeout(this.vigiaGesto);

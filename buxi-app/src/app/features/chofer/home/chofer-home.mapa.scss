@@ -1,190 +1,147 @@
-// ---- QUE EL BUS SE VEA (teléfono) ----
-// El centro del mapa queda libre: la barra de la próxima parada va pegada a
-// los botones de abajo, a lo ancho, y el SOS y los controles van a los
-// costados, encima de ella. La cámara deja el bus en lo que queda libre (ver
-// seguirCamara). En la compu (ancho y alto) todo esto vive en el panel lateral.
-@media (max-width: 899.98px), (max-height: 559.98px) {
-  .chofer-content.con-parada .panic-wrap,
-  .chofer-content.con-parada .map-controls {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);
-  }
-
-  // Lo que se esconde (ver ocultoPorGesto y ocultoPorToque).
-  .chofer-content > .next-stop-card,
-  .chofer-content > .panic-wrap,
-  .chofer-content > .map-controls,
-  .chofer-content > .bottom-control,
-  .chofer-content > .top-overlay,
-  .chofer-content > .status-chip,
-  .chofer-content > .boletos-chip {
-    transition: opacity 0.22s ease, transform 0.22s ease;
-  }
-
-  // Mientras el dedo está en el mapa: lo que tapa el bus.
-  .chofer-content.mapa-gesto > .next-stop-card,
-  .chofer-content.mapa-gesto > .panic-wrap,
-  .chofer-content.mapa-gesto > .map-controls,
-  // Con un toque: todo menos el SOS y los avisos de velocidad y desvío.
-  .chofer-content.mapa-solo > .next-stop-card,
-  .chofer-content.mapa-solo > .map-controls,
-  .chofer-content.mapa-solo > .bottom-control {
-    opacity: 0;
-    transform: translateY(14px);
-    pointer-events: none;
-  }
-  .chofer-content.mapa-solo > .top-overlay,
-  .chofer-content.mapa-solo > .status-chip,
-  .chofer-content.mapa-solo > .boletos-chip {
-    opacity: 0;
-    transform: translateY(-14px);
-    pointer-events: none;
-  }
+// ============================================================================
+// SOBRE EL MAPA (SOS, velocidad y cámara) Y BANDEJA (teclas y acción).
+// ============================================================================
+.c-mapa {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 12px;
 }
 
-// ---- FUERA DE SERVICIO (teléfono parado) ----
-// La barra de abajo y el botón redondo, como el "Conectarse" de Uber. Solo con
-// el teléfono parado: acostado y en la compu queda lo de siempre.
-.fuera-barra { display: none; }
+// ---- SOS ----
+.sos { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.panic-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 80px; height: 80px;
+  padding: 0;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--ch-rojo);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(4, 8, 13, 0.7);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 
-@media (max-width: 899.98px) and (orientation: portrait) {
-  .chofer-content.fuera {
-    > .bottom-control,
-    > .status-chip { display: none; }
-
-    > .panic-wrap,
-    > .map-controls { bottom: calc(env(safe-area-inset-bottom, 0px) + 116px); }
-  }
-
-  .fuera-barra {
-    display: block;
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    z-index: 1000;
-    padding: 44px 20px calc(16px + env(safe-area-inset-bottom, 0px));
-    background: #0b1422;
-    border-top: 1px solid var(--bx-line);
-    border-radius: 22px 22px 0 0;
-    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
-    text-align: center;
-    transition: opacity 0.22s ease, transform 0.22s ease;
-  }
-
-  .go-btn {
-    position: absolute;
-    left: 50%; top: 0;
-    transform: translate(-50%, -50%);
-    width: 78px; height: 78px;
-    padding: 0;
-    border-radius: 50%;
-    border: 4px solid #0b1422;
-    background: var(--bx-green, #00c853);
-    color: #fff;
-    box-shadow: 0 6px 20px rgba(0, 200, 83, 0.35), 0 0 0 2px rgba(0, 200, 83, 0.25);
-    display: grid; place-items: center;
-    cursor: pointer;
-    transition: transform 0.14s ease;
-
-    span { font-size: 14px; font-weight: 800; letter-spacing: 0.6px; }
-    &:active { transform: translate(-50%, -50%) scale(0.94); }
-    &[disabled] { background: #3a4558; box-shadow: none; cursor: default; }
-  }
-
-  .fb-texto {
-    display: flex; flex-direction: column; gap: 3px;
-    strong { font-size: 17px; font-weight: 800; color: var(--bx-text); letter-spacing: -0.01em; }
-    span { font-size: 13px; color: var(--bx-text-2); }
-  }
-
-  // Con un toque, el mapa solo: la barra también se va.
-  .chofer-content.mapa-solo > .fuera-barra {
-    opacity: 0;
-    transform: translateY(14px);
-    pointer-events: none;
-  }
+  span { font: 600 26px/1 var(--bx-font-display); letter-spacing: 0.02em; }
+  &[disabled] { opacity: 1; cursor: default; }
 }
-
-// ---- Teléfono acostado ----
-// Con poca altura no entra nada apilado: la barra de la parada abajo a la
-// izquierda, "Terminar ruta" abajo a la derecha, el SOS arriba de la barra y
-// los botones del mapa en fila arriba de "Terminar ruta".
-@media (max-height: 559.98px) and (orientation: landscape) {
-  .top-overlay { padding-left: calc(env(safe-area-inset-left, 0px) + 12px); }
-
-  .next-stop-card {
-    left: calc(env(safe-area-inset-left, 0px) + 12px);
-    right: auto;
-    width: calc(54% - 30px);
-    max-width: 520px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
-  }
-
-  .bottom-control {
-    left: auto;
-    right: calc(env(safe-area-inset-right, 0px) + 12px);
-    width: min(44%, 440px);
-    padding: 0 0 calc(10px + env(safe-area-inset-bottom, 0px));
-  }
-  .bottom-control .bx-btn { --bx-btn-h: 52px; font-size: 16px; }
-
-  .panic-wrap,
-  .chofer-content.con-parada .panic-wrap {
-    left: calc(env(safe-area-inset-left, 0px) + 12px);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
-  }
-  .chofer-content.con-parada .panic-wrap { bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); }
-  .panic-btn { width: 44px; height: 44px; ion-icon { font-size: 22px; } }
-
-  .map-controls,
-  .chofer-content.con-parada .map-controls {
-    flex-direction: row;
-    right: calc(env(safe-area-inset-right, 0px) + 12px);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
-  }
-}
-
-// El botón de ubicación, en verde: la cámara sigue al bus.
-.mc-btn.mc-seguir ion-icon { color: var(--bx-green-bright); }
-
-// Cómo volver del mapa solo: aparece abajo, se queda un momento y se va.
-.toque-aviso {
+.panic-anillo {
   position: absolute;
-  left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
-  z-index: 1001;
-  padding: 7px 14px;
-  border-radius: var(--bx-r-pill);
-  background: rgba(10, 22, 40, 0.88);
-  border: 1px solid var(--bx-line-strong);
-  color: var(--bx-text-2);
-  font-size: 12px; font-weight: 700; white-space: nowrap;
+  inset: -14px;
+  transform: rotate(-90deg);
   pointer-events: none;
-  animation: toque-aviso 3s ease forwards;
+  opacity: 0;
+  circle { fill: none; stroke: var(--ch-rojo); stroke-width: 6; stroke-dasharray: 183; stroke-dashoffset: 183; }
+}
+.panic-btn.cargando .panic-anillo {
+  opacity: 1;
+  circle { animation: sos-anillo var(--panico-ms, 1200ms) linear forwards; }
+}
+@keyframes sos-anillo { to { stroke-dashoffset: 0; } }
+
+.sos-ayuda {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--ch-fondo);
+  font-size: 15px;
+  font-weight: 800;
 }
 
-@keyframes toque-aviso {
-  0% { opacity: 0; transform: translate(-50%, 8px); }
-  12%, 75% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, 0); }
+// ---- Velocidad y cámara ----
+.c-lado { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.vel {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: var(--ch-fondo);
+  border: 3px solid var(--ch-borde);
+  b { font: 600 30px/1 var(--bx-font-display); font-variant-numeric: tabular-nums; }
+  span { margin-top: 2px; font-size: 13px; font-weight: 700; line-height: 1; }
+  &.alta { background: var(--ch-ambar); border-color: #1a1200; color: #1a1200; }
+}
+.mc-btn {
+  display: grid;
+  place-items: center;
+  width: 60px; height: 60px;
+  padding: 0;
+  border: 1px solid var(--ch-raya);
+  border-radius: 14px;
+  background: var(--ch-fondo);
+  font-size: 19px;
+  font-weight: 800;
+  cursor: pointer;
+  ion-icon { font-size: 28px; }
+  &:active { background: var(--ch-tecla-2); }
+}
+// "navigate" apunta al noreste: girado, la aguja mira al norte.
+.mc-brujula-aguja { display: grid; ion-icon { transform: rotate(-45deg); } }
+
+// ---- Bandeja ----
+.c-bottom {
+  padding: 12px 12px calc(12px + var(--ch-sab));
+  background: var(--ch-fondo);
+  border-top: 1px solid var(--ch-raya);
+}
+.teclas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.tecla {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 68px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ch-tecla);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+
+  ion-icon { font-size: 28px; }
+  &:active { background: var(--ch-tecla-2); }
+  &.on { background: var(--ch-ambar); color: #1a1200; }
+  .globo { position: absolute; top: 5px; left: calc(50% + 8px); }
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  .bt { height: 64px; }
+  .pause-btn { flex: 1; }
+  .track-btn { flex: 1.35; }
+}
+.fuera .track-btn { height: 72px; font: 600 26px/1 var(--bx-font-display); }
+
+// ---- Lo que se aparta para ver el mapa ----
+.c-lado, .teclas, .acciones, .rotulo { transition: opacity 0.18s ease; }
+// Con el dedo en el mapa se van los botones que flotan encima.
+.mapa-gesto .c-lado { opacity: 0; pointer-events: none; }
+// Con un toque queda el mapa solo. El estado, los avisos y el SOS no se van.
+.mapa-solo {
+  .rotulo, .c-lado, .c-bottom { display: none; }
+  .c-mapa { padding-bottom: calc(12px + var(--ch-sab)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toque-aviso { animation: none; transform: translateX(-50%); }
+  .panic-anillo { display: none; }
 }
 
-// ---- Bus lleno (alternarLleno) ----
-// Con una etiqueta abajo: el ícono solo no se entiende. Lleno, ámbar entero,
-// para que el chofer vea de un vistazo que está marcado.
-.mc-btn.mc-lleno {
-  position: relative;
-  flex-direction: column;
-  ion-icon { color: var(--bx-text); font-size: 19px; margin-top: -6px; }
-  .mc-tag {
-    position: absolute; left: 0; right: 0; bottom: 4px;
-    font: 800 8px/1 var(--bx-font); letter-spacing: 0.02em;
-    color: var(--bx-text-2); text-align: center;
-  }
-  &.on {
-    background: var(--bx-warning);
-    border-color: var(--bx-warning);
-    ion-icon, .mc-tag { color: #1a1200; }
-  }
+// Teléfono chico (360 x 640): se achica el aire, no los botones.
+@media (max-height: 700px) and (orientation: portrait) {
+  .c-lado { gap: 6px; }
+  .acciones .bt { height: 60px; }
+  .tecla { height: 62px; }
 }

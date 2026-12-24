@@ -1,402 +1,399 @@
-<ion-content [fullscreen]="true" class="chofer-content" [scrollY]="false" [class.con-parada]="!!(nextParada && tracking)" [class.mapa-gesto]="ocultoPorGesto" [class.mapa-solo]="ocultoPorToque" [class.fuera]="!tracking">
+<ion-content [fullscreen]="true" class="chofer-content" [scrollY]="false"
+             [class.dia]="dia" [class.viaje]="tracking" [class.fuera]="!tracking"
+             [class.mapa-gesto]="ocultoPorGesto" [class.mapa-solo]="ocultoPorToque"
+             [style.--linea]="colorLinea" [style.--tinta]="tintaLinea">
 
   <div id="chofer-map"></div>
 
-  <!-- ====== TOPBAR: chofer + bus/ruta ====== -->
-  <div class="top-overlay">
-    <div class="topbar">
-      <div class="tb-avatar" (click)="toggleProfilePanel()">
-        <ion-icon name="person"></ion-icon>
-        <img *ngIf="profile?.foto_url as url" [src]="url" alt="" class="av-photo" />
+  <div class="loading-overlay" *ngIf="loading" role="status">
+    <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+    <span>Cargando el mapa</span>
+  </div>
+
+  <!-- Todo lo que va encima del mapa, en un solo flujo: cabecera, avisos,
+       controles del mapa y bandeja. Acostado y en la compu las mismas piezas
+       se reacomodan (chofer-home.formatos.scss); no hay copias. -->
+  <div class="cabina">
+
+    <!-- ====== CABECERA: estado de la transmisión y rótulo ====== -->
+    <header class="c-top">
+      <!-- En vivo no pide atención; sin señal se vuelve una franja roja
+           entera. Se nota con el rabo del ojo, sin buscarlo. -->
+      <div class="estado" [ngClass]="'es-' + estado">
+        <ion-icon class="es-icono" [name]="estadoIcono" aria-hidden="true"></ion-icon>
+        <div class="es-texto" role="status">
+          <strong>{{ estadoTexto }}</strong>
+          <span *ngIf="estadoDetalle">{{ estadoDetalle }}</span>
+        </div>
+        <div class="es-bus" *ngIf="estado === 'vivo' && assignedBus as bus">
+          <bx-ruta *ngIf="bus.ruta?.nombre as nombre" [nombre]="nombre" [color]="bus.ruta?.color"></bx-ruta>
+          <bx-placa [placa]="bus.placa"></bx-placa>
+        </div>
       </div>
-      <!-- El bus se reconoce por su placa y su ruta, como en la calle. -->
-      <div class="tb-info tb-bus" *ngIf="assignedBus">
-        <bx-placa [placa]="assignedBus.placa"></bx-placa>
-        <div class="tb-bus-ruta">
-          <bx-ruta *ngIf="assignedBus.ruta?.nombre" [nombre]="assignedBus.ruta?.nombre || ''" [color]="assignedBus.ruta?.color"></bx-ruta>
+
+      <!-- Manejando: la próxima parada y cuánto falta -->
+      <section class="rotulo r-viaje" *ngIf="tracking" aria-label="Próxima parada">
+        <ng-container *ngIf="nextParada; else sinParada">
+          <div class="rv-fila">
+            <div class="rv-parada">
+              <span>Próxima parada</span>
+              <strong>{{ nextParada.nombre }}</strong>
+            </div>
+            <div class="rv-dist" *ngIf="nextParadaDistanceKm !== null">
+              <b>{{ distanciaValor }}</b><span>{{ distanciaUnidad }}</span>
+            </div>
+          </div>
+          <div class="rv-riel" aria-hidden="true"><i [style.width.%]="(paradaNumero - 1) / (paradasTotal - 1) * 100"></i></div>
+          <p class="rv-despues">
+            <span>Parada {{ paradaNumero }} de {{ paradasTotal }}</span>
+            <span class="rv-sigue">{{ paradaDespues ? 'Después: ' + paradaDespues : 'Última parada' }}</span>
+          </p>
+        </ng-container>
+        <ng-template #sinParada>
+          <div class="rv-parada"><strong>{{ rotuloSinParada }}</strong></div>
+        </ng-template>
+      </section>
+
+      <!-- Parado: el rótulo del bus, en el color de su línea -->
+      <section class="rotulo r-linea" *ngIf="!tracking && assignedBus" aria-label="Tu bus">
+        <strong>{{ assignedBus.ruta?.nombre || 'Sin ruta asignada' }}</strong>
+        <div class="rl-pie">
+          <bx-placa [placa]="assignedBus.placa"></bx-placa>
           <span>{{ profile?.nombre_completo || 'Chofer' }}</span>
         </div>
+      </section>
+
+      <section class="rotulo r-sin" *ngIf="!tracking && !assignedBus" aria-label="Tu bus">
+        <strong>{{ sinBusTexto }}</strong>
+        <p>{{ falloBus ? 'Revisá la señal y volvé a abrir la app.' : 'Tu empresa te lo asigna desde su panel. Aparece acá solo, sin reiniciar la app.' }}</p>
+      </section>
+    </header>
+
+    <!-- ====== AVISOS ====== -->
+    <div class="avisos">
+      <div class="aviso" *ngIf="speedWarning" role="alert">
+        <ion-icon name="speedometer" aria-hidden="true"></ion-icon>
+        <strong>Reducí la velocidad</strong>
       </div>
-      <div class="tb-info" *ngIf="!assignedBus">
-        <strong>{{ profile?.nombre_completo || 'Chofer' }}</strong>
-        <span class="no-bus">{{ sinBusTexto }}</span>
+      <div class="aviso" *ngIf="offRoute" role="alert">
+        <ion-icon name="git-branch" aria-hidden="true"></ion-icon>
+        <strong>Te alejaste de la ruta</strong>
       </div>
-      <!-- El chofer no tiene dock (el pasajero llega al perfil por ahi), asi
-           que sin este boton el panel -- y con el, cerrar sesion -- solo se
-           abria tocando el avatar, que no parece tocable. -->
-      <div class="tb-menu" (click)="toggleProfilePanel()" role="button" aria-label="Menu">
-        <ion-icon name="menu"></ion-icon>
-        <span class="tb-badge" *ngIf="mensajesNoLeidos > 0">{{ mensajesNoLeidos > 9 ? '9+' : mensajesNoLeidos }}</span>
+      <!-- El avance del SOS va acá arriba: sobre el botón lo tapa el dedo. -->
+      <div class="sos-barra" *ngIf="panicoCargando || sendingPanic" role="status" [style.--panico-ms]="PANICO_MS + 'ms'">
+        <strong>{{ sendingPanic ? 'Avisando a tu empresa…' : 'Seguí presionando para pedir ayuda' }}</strong>
+        <span class="sb-riel" *ngIf="panicoCargando" aria-hidden="true"><i></i></span>
       </div>
+      <div class="toque-aviso" *ngIf="ocultoPorToque" aria-live="polite">Tocá el mapa para ver los controles</div>
     </div>
-  </div>
 
-  <!-- Estado de transmisión. Tres estados y no dos: "transmitiendo" y "los
-       envíos se están cayendo" no son lo mismo, y antes se veían igual. -->
-  <ng-template #tplEstado>
-    <div class="status-chip"
-         [class.active]="tracking && !paused && !transmisionCaida"
-         [class.paused]="paused"
-         [class.caida]="tracking && !paused && transmisionCaida">
-      <span class="live-dot"></span>
-      {{ estadoTransmisionTexto }}
-    </div>
-  </ng-template>
-  <ng-container *ngTemplateOutlet="tplEstado"></ng-container>
-
-  <!-- Boletos escaneados en este viaje -->
-  <ng-template #tplBoletos>
-    <div class="boletos-chip" *ngIf="tracking">
-      <ion-icon name="qr-code-outline"></ion-icon>
-      {{ boletosEscaneados }} {{ boletosEscaneados === 1 ? 'boleto' : 'boletos' }}
-    </div>
-  </ng-template>
-  <ng-container *ngTemplateOutlet="tplBoletos"></ng-container>
-
-  <!-- Exceso de velocidad -->
-  <div class="speed-warning" *ngIf="speedWarning">
-    <ion-icon name="warning"></ion-icon>
-    Reducí la velocidad
-  </div>
-
-  <!-- Desvío de la ruta -->
-  <div class="speed-warning off-route" *ngIf="offRoute" [class.stacked]="speedWarning">
-    <ion-icon name="git-branch-outline"></ion-icon>
-    Te alejaste de la ruta
-  </div>
-
-  <!-- Próxima parada -->
-  <ng-template #tplParada>
-    <!-- Una barra que se lee de reojo: la parada a la izquierda, la distancia
-         y la velocidad a la derecha. Antes era una tarjeta alta que tapaba el
-         mapa. -->
-    <div class="next-stop-card" *ngIf="nextParada && tracking">
-      <span class="ns-ic" aria-hidden="true"><ion-icon name="flag"></ion-icon></span>
-      <div class="ns-info">
-        <span>Próxima parada</span>
-        <strong [title]="nextParada.nombre">{{ nextParada.nombre }}</strong>
+    <!-- ====== SOBRE EL MAPA: SOS a un lado, cámara al otro ====== -->
+    <div class="c-mapa">
+      <!-- Solo, en su lado y siempre a la vista. Se manda manteniéndolo. -->
+      <div class="sos">
+        <button type="button" class="panic-btn" [class.cargando]="panicoCargando" [disabled]="sendingPanic"
+                (pointerdown)="panicoInicio($event)" (pointerup)="panicoFin()" (pointerleave)="panicoFin()" (pointercancel)="panicoFin()"
+                (keydown.enter)="panicoInicio($event)" (keyup.enter)="panicoFin()"
+                (keydown.space)="panicoInicio($event)" (keyup.space)="panicoFin()"
+                (contextmenu)="$event.preventDefault()"
+                [style.--panico-ms]="PANICO_MS + 'ms'"
+                aria-label="Emergencia: mantené presionado para avisar a tu empresa">
+          <svg class="panic-anillo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"></circle></svg>
+          <span aria-hidden="true">SOS</span>
+        </button>
+        <span class="sos-ayuda" aria-hidden="true">{{ sendingPanic ? 'Enviando' : 'Mantené' }}</span>
       </div>
-      <div class="ns-cifras">
-        <div class="ns-dato" *ngIf="nextParadaDistanceKm !== null">
-          <b class="bx-mono">{{ nextParadaDistanceKm! < 1 ? (nextParadaDistanceKm! * 1000 | number:'1.0-0') : (nextParadaDistanceKm! | number:'1.1-1') }}</b>
-          <span>{{ nextParadaDistanceKm! < 1 ? 'm' : 'km' }}</span>
+
+      <div class="c-lado">
+        <div class="vel" *ngIf="tracking" [class.alta]="speedWarning" [attr.aria-label]="velocidadKmh + ' kilómetros por hora'" role="img">
+          <b>{{ velocidadKmh }}</b><span>km/h</span>
         </div>
-        <div class="ns-dato ns-vel">
-          <b class="bx-mono">{{ velocidadKmh }}</b>
-          <span>km/h</span>
+        <!-- Manejando no hace falta: el mapa ya va girado hacia donde va el bus. -->
+        <button type="button" class="mc-btn" *ngIf="mapaGirado && !tracking" (click)="alNorte()" aria-label="Orientar el mapa al norte">
+          <span class="mc-brujula-aguja"><ion-icon name="navigate" aria-hidden="true"></ion-icon></span>
+        </button>
+        <button type="button" class="mc-btn" (click)="toggle3D()" [attr.aria-label]="vistaEn3D ? 'Ver el mapa en 2D' : 'Ver el mapa en 3D'">
+          {{ vistaEn3D ? '2D' : '3D' }}
+        </button>
+        <button type="button" class="mc-btn" (click)="centerOnMe()" aria-label="Centrar en tu bus">
+          <ion-icon name="locate" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- ====== BANDEJA: teclas y acción principal ====== -->
+    <div class="c-bottom">
+      <nav class="teclas" aria-label="Controles del viaje">
+        <!-- Lo ven los pasajeros en la ficha del bus. -->
+        <button type="button" class="tecla mc-lleno" *ngIf="tracking" [class.on]="ocupacion === 'lleno'" (click)="alternarLleno()"
+                [attr.aria-pressed]="ocupacion === 'lleno'"
+                [attr.aria-label]="ocupacion === 'lleno' ? 'El bus va lleno. Tocá cuando vuelva a haber espacio' : 'Marcar el bus como lleno'">
+          <ion-icon [name]="ocupacion === 'lleno' ? 'people' : 'people-outline'" aria-hidden="true"></ion-icon>
+          <span>{{ ocupacion === 'lleno' ? 'Va lleno' : 'Bus lleno' }}</span>
+        </button>
+        <button type="button" class="tecla mc-scan" (click)="openScanner()"
+                [attr.aria-label]="'Escanear boleto' + (tracking ? '. ' + boletosEscaneados + (boletosEscaneados === 1 ? ' escaneado' : ' escaneados') + ' en este viaje' : '')">
+          <ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>
+          <span>{{ tracking && boletosEscaneados > 0 ? boletosEscaneados + (boletosEscaneados === 1 ? ' boleto' : ' boletos') : 'Escanear' }}</span>
+        </button>
+        <button type="button" class="tecla mc-warn" (click)="reportarIncidente()" aria-label="Reportar incidente">
+          <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+          <span>Incidente</span>
+        </button>
+        <button type="button" class="tecla tb-menu" (click)="toggleProfilePanel()" [attr.aria-expanded]="profilePanelOpen"
+                [attr.aria-label]="'Menú' + (mensajesNoLeidos > 0 ? '. ' + mensajesNoLeidos + ' mensajes sin leer' : '')">
+          <ion-icon name="menu" aria-hidden="true"></ion-icon>
+          <span>Menú</span>
+          <b class="globo" *ngIf="mensajesNoLeidos > 0" aria-hidden="true">{{ mensajesNoLeidos > 9 ? '9+' : mensajesNoLeidos }}</b>
+        </button>
+      </nav>
+
+      <div class="acciones">
+        <button type="button" class="bt pause-btn" *ngIf="tracking" [class.bt-pri]="paused" (click)="togglePause()"
+                [attr.aria-label]="paused ? 'Seguir transmitiendo' : 'Pausar la transmisión'">
+          <ion-icon [name]="paused ? 'play' : 'pause'" aria-hidden="true"></ion-icon>
+          {{ paused ? 'Seguir' : 'Pausa' }}
+        </button>
+        <button type="button" class="bt track-btn" [class.bt-pri]="!tracking" (click)="toggleTracking()" [disabled]="!assignedBus">
+          <ion-icon *ngIf="tracking" name="stop" aria-hidden="true"></ion-icon>
+          {{ tracking ? 'Terminar ruta' : 'Iniciar ruta' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- ====== PANEL DEL CHOFER ====== -->
+    <div class="velo velo-panel" [class.open]="profilePanelOpen" (click)="toggleProfilePanel()"></div>
+
+    <aside class="panel" [class.open]="profilePanelOpen" aria-label="Tu perfil">
+      <div class="pp-head">
+        <div class="pp-avatar">
+          <ion-icon name="person" aria-hidden="true"></ion-icon>
+          <img *ngIf="profile?.foto_url as url" [src]="url" alt="" />
         </div>
-      </div>
-    </div>
-  </ng-template>
-  <ng-container *ngTemplateOutlet="tplParada"></ng-container>
-
-  <!-- Con el mapa solo (un toque), cómo volver: se ve un momento y se va. -->
-  <div class="toque-aviso" *ngIf="ocultoPorToque" aria-live="polite">Tocá el mapa para ver los controles</div>
-
-  <!-- Loading -->
-  <div class="loading-overlay" *ngIf="loading">
-    <div class="loading-pill">
-      <ion-spinner name="dots"></ion-spinner>
-      <span>Cargando mapa</span>
-    </div>
-  </div>
-
-  <!-- ====== CONTROLES FLOTANTES (derecha) ====== -->
-  <div class="map-controls">
-    <!-- Bus lleno: lo ven los pasajeros en la ficha del bus. -->
-    <button type="button" class="mc-btn mc-lleno" *ngIf="tracking" [class.on]="ocupacion === 'lleno'" (click)="alternarLleno()"
-            [attr.aria-pressed]="ocupacion === 'lleno'"
-            [attr.aria-label]="ocupacion === 'lleno' ? 'El bus va lleno. Tocá cuando vuelva a haber espacio' : 'Marcar el bus como lleno'"
-            [title]="ocupacion === 'lleno' ? 'Va lleno (tocá cuando haya espacio)' : 'Marcar bus lleno'">
-      <ion-icon [name]="ocupacion === 'lleno' ? 'people' : 'people-outline'" aria-hidden="true"></ion-icon>
-      <span class="mc-tag">{{ ocupacion === 'lleno' ? 'LLENO' : 'Lleno' }}</span>
-    </button>
-    <button class="mc-btn mc-scan" (click)="openScanner()" aria-label="Escanear boleto">
-      <ion-icon name="qr-code-outline"></ion-icon>
-    </button>
-    <button class="mc-btn mc-warn" (click)="reportarIncidente()" aria-label="Reportar incidente">
-      <ion-icon name="warning-outline"></ion-icon>
-    </button>
-    <!-- Como en Google Maps: girado el mapa con dos dedos, aparece la brújula;
-         un toque lo vuelve al norte. Manejando no hace falta: el mapa ya va
-         girado hacia donde va el bus. -->
-    <button class="mc-btn mc-brujula" *ngIf="mapaGirado && !tracking" (click)="alNorte()" aria-label="Orientar al norte">
-      <span class="mc-brujula-aguja"><ion-icon name="navigate" aria-hidden="true"></ion-icon></span>
-    </button>
-    <button class="mc-btn mc-text" (click)="toggle3D()" [attr.aria-label]="vistaEn3D ? 'Ver en 2D' : 'Ver en 3D'">
-      {{ vistaEn3D ? '2D' : '3D' }}
-    </button>
-    <!-- La cámara siempre sigue al bus; esto la trae de vuelta al instante. -->
-    <button class="mc-btn mc-seguir" (click)="centerOnMe()" aria-label="Centrar en tu bus">
-      <ion-icon name="locate"></ion-icon>
-    </button>
-  </div>
-
-  <!-- ====== BOTÓN DE PÁNICO (izquierda) ====== -->
-  <!-- Aparte de los controles de la derecha a propósito: una emergencia real
-       no debería estar mezclada con zoom/ubicación, y necesita ser fácil de
-       encontrar sin pensar. -->
-  <!-- Se envía manteniéndolo presionado: el anillo se llena mientras tanto. -->
-  <div class="panic-wrap">
-    <button type="button" class="panic-btn" [class.cargando]="panicoCargando" [disabled]="sendingPanic"
-            (pointerdown)="panicoInicio($event)" (pointerup)="panicoFin()" (pointerleave)="panicoFin()" (pointercancel)="panicoFin()"
-            (keydown.enter)="panicoInicio($event)" (keyup.enter)="panicoFin()"
-            (keydown.space)="panicoInicio($event)" (keyup.space)="panicoFin()"
-            (contextmenu)="$event.preventDefault()"
-            [style.--panico-ms]="PANICO_MS + 'ms'"
-            aria-label="Emergencia: mantené presionado para avisar a tu empresa">
-      <svg class="panic-anillo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"></circle></svg>
-      <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
-    </button>
-    <span class="panic-ayuda" aria-hidden="true">{{ sendingPanic ? 'Enviando…' : 'SOS · mantené' }}</span>
-  </div>
-
-  <!-- ====== CONTROL INFERIOR ====== -->
-  <ng-template #tplControl>
-    <div class="bottom-control" [class.with-pause]="tracking">
-      <button type="button" class="bx-btn bx-btn--lg bx-btn--icono pause-btn" *ngIf="tracking"
-              [class.bx-btn--sec]="!paused" [class.on]="paused" (click)="togglePause()"
-              [attr.aria-label]="paused ? 'Seguir transmitiendo' : 'Pausar la transmisión'">
-        <ion-icon [name]="paused ? 'play' : 'pause'" aria-hidden="true"></ion-icon>
-      </button>
-      <button type="button" class="bx-btn bx-btn--lg bx-btn--bloque track-btn"
-              [class.bx-btn--pri]="!tracking" [class.bx-btn--peligro]="tracking"
-              (click)="toggleTracking()" [disabled]="!assignedBus">
-        <ion-icon [name]="tracking ? 'stop-circle-outline' : 'play-circle-outline'" aria-hidden="true"></ion-icon>
-        {{ tracking ? 'Terminar ruta' : 'Iniciar ruta' }}
-      </button>
-    </div>
-  </ng-template>
-  <ng-container *ngTemplateOutlet="tplControl"></ng-container>
-
-  <!-- ====== FUERA DE SERVICIO (teléfono parado) ======
-       Como el "Conectarse" de Uber: una barra abajo que dice en qué estado
-       estás y un botón redondo grande para salir a ruta. Con el viaje en
-       marcha vuelve el control de siempre (pausa y terminar). -->
-  <div class="fuera-barra" *ngIf="!tracking">
-    <button type="button" class="go-btn" (click)="toggleTracking()" [disabled]="!assignedBus" aria-label="Iniciar ruta">
-      <span>INICIAR</span>
-    </button>
-    <div class="fb-texto">
-      <strong>{{ assignedBus ? 'Fuera de servicio' : sinBusTexto }}</strong>
-      <span>{{ assignedBus ? 'Iniciá la ruta para transmitir en vivo' : 'Tu empresa te lo asigna desde su panel' }}</span>
-    </div>
-  </div>
-
-  <!-- ====== PANEL LATERAL DE PERFIL ====== -->
-  <div class="panel-scrim pp-scrim" [class.open]="profilePanelOpen" (click)="toggleProfilePanel()"></div>
-
-  <aside class="profile-panel" [class.open]="profilePanelOpen">
-    <div class="pp-head">
-      <div class="pp-avatar">
-        <ion-icon name="person"></ion-icon>
-        <img *ngIf="profile?.foto_url as url" [src]="url" alt="" class="av-photo" />
-      </div>
-      <div class="pp-id">
-        <strong>{{ profile?.nombre_completo || 'Chofer' }}</strong>
-        <span>{{ profile?.correo }}</span>
-      </div>
-      <ion-icon name="close" class="pp-close" (click)="toggleProfilePanel()"></ion-icon>
-    </div>
-
-    <!-- ====== EL VIAJE, EN EL PANEL ======
-         Solo en pantalla ancha: escritorio o la tableta apaisada del tablero
-         del bus. En el teléfono estas mismas piezas flotan sobre el mapa. -->
-    <div class="pp-viaje">
-      <div class="pv-bus" [class.sin-bus]="!assignedBus">
-        <div class="pv-bus-icono" *ngIf="!assignedBus"><ion-icon name="bus" aria-hidden="true"></ion-icon></div>
-        <bx-placa *ngIf="assignedBus" [placa]="assignedBus.placa" [grande]="true"></bx-placa>
-        <div class="pv-bus-info" *ngIf="assignedBus">
-          <bx-ruta *ngIf="assignedBus.ruta?.nombre" [nombre]="assignedBus.ruta?.nombre || ''" [color]="assignedBus.ruta?.color" [grande]="true"></bx-ruta>
-          <span>{{ assignedBus.ruta?.nombre || 'Sin ruta' }}</span>
+        <div class="pp-id">
+          <strong>{{ profile?.nombre_completo || 'Chofer' }}</strong>
+          <span>{{ profile?.correo }}</span>
         </div>
-        <div class="pv-bus-info" *ngIf="!assignedBus">
-          <strong>{{ sinBusTexto }}</strong>
-          <span>Tu empresa te lo asigna desde su panel</span>
+        <button type="button" class="cerrar pp-close" (click)="toggleProfilePanel()" aria-label="Cerrar el menú">
+          <ion-icon name="close" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+
+      <div class="pp-cuerpo">
+        <!-- El viaje, dentro del panel: el mismo bus y el mismo estado. -->
+        <div class="pp-bus" *ngIf="assignedBus as bus">
+          <bx-placa [placa]="bus.placa"></bx-placa>
+          <div>
+            <strong>{{ bus.ruta?.nombre || 'Sin ruta asignada' }}</strong>
+            <span>{{ estadoTexto }}</span>
+          </div>
         </div>
-      </div>
+        <p class="pp-sin" *ngIf="!assignedBus">{{ sinBusTexto }}</p>
 
-      <div class="pv-estado">
-        <ng-container *ngTemplateOutlet="tplEstado"></ng-container>
-        <ng-container *ngTemplateOutlet="tplBoletos"></ng-container>
-      </div>
-
-      <ng-container *ngTemplateOutlet="tplParada"></ng-container>
-      <ng-container *ngTemplateOutlet="tplControl"></ng-container>
-    </div>
-
-    <div class="pp-links">
-      <div class="pp-link" *ngIf="!editingProfile" (click)="startEditProfile()">
-        <ion-icon name="create-outline"></ion-icon><span>Editar perfil</span>
-        <ion-icon name="chevron-forward" class="pp-chev"></ion-icon>
-      </div>
-
-      <div class="pp-form" *ngIf="editingProfile">
-        <label>Nombre completo</label>
-        <input type="text" [(ngModel)]="editName" placeholder="Tu nombre" />
-
-        <label>Teléfono</label>
-        <input type="tel" [(ngModel)]="editPhone" placeholder="8888-8888" />
-
-        <div class="pp-form-actions">
-          <button class="bx-btn bx-btn--ghost" (click)="cancelEditProfile()">Cancelar</button>
-          <button class="bx-btn bx-btn--pri" [disabled]="savingProfile" [attr.aria-busy]="savingProfile" (click)="saveProfile()">
-            {{ savingProfile ? 'Guardando…' : 'Guardar' }}
+        <div class="pp-links">
+          <button type="button" class="pp-link" (click)="profilePanelOpen = editingProfile = false; openMensajes()">
+            <ion-icon name="chatbubble-ellipses-outline" aria-hidden="true"></ion-icon><span>Mensajes de mi empresa</span>
+            <b class="globo" *ngIf="mensajesNoLeidos > 0">{{ mensajesNoLeidos > 9 ? '9+' : mensajesNoLeidos }}</b>
+          </button>
+          <button type="button" class="pp-link" (click)="profilePanelOpen = editingProfile = false; openHistorial()">
+            <ion-icon name="time-outline" aria-hidden="true"></ion-icon><span>Mis viajes</span>
+          </button>
+          <button type="button" class="pp-link" (click)="profilePanelOpen = editingProfile = false; openCalificaciones()">
+            <ion-icon name="star-outline" aria-hidden="true"></ion-icon><span>Mis calificaciones</span>
+          </button>
+          <button type="button" class="pp-link" (click)="profilePanelOpen = editingProfile = false; reportarIncidente()">
+            <ion-icon name="warning-outline" aria-hidden="true"></ion-icon><span>Reportar incidente</span>
+          </button>
+          <button type="button" class="pp-link" *ngIf="!editingProfile" (click)="startEditProfile()">
+            <ion-icon name="create-outline" aria-hidden="true"></ion-icon><span>Editar perfil</span>
           </button>
         </div>
+
+        <form class="pp-form" *ngIf="editingProfile" (ngSubmit)="saveProfile()">
+          <label for="ch-nombre">Nombre completo</label>
+          <input id="ch-nombre" name="nombre" type="text" autocomplete="name" [(ngModel)]="editName" />
+          <label for="ch-tel">Teléfono</label>
+          <input id="ch-tel" name="telefono" type="tel" autocomplete="tel" [(ngModel)]="editPhone" placeholder="8888-8888" />
+          <div class="pp-form-actions">
+            <button type="button" class="bt" (click)="cancelEditProfile()">Cancelar</button>
+            <button type="submit" class="bt bt-pri" [disabled]="savingProfile" [attr.aria-busy]="savingProfile">
+              {{ savingProfile ? 'Guardando…' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
+
+        <div class="pp-tema" role="group" aria-labelledby="ch-tema">
+          <span id="ch-tema">Pantalla</span>
+          <div class="segmento">
+            <button type="button" [class.on]="tema === 'auto'" [attr.aria-pressed]="tema === 'auto'" (click)="elegirTema('auto')">Automática</button>
+            <button type="button" [class.on]="tema === 'dia'" [attr.aria-pressed]="tema === 'dia'" (click)="elegirTema('dia')">Día</button>
+            <button type="button" [class.on]="tema === 'noche'" [attr.aria-pressed]="tema === 'noche'" (click)="elegirTema('noche')">Noche</button>
+          </div>
+        </div>
+
+        <button type="button" class="pp-link pp-logout" (click)="onLogout()">
+          <ion-icon name="log-out-outline" aria-hidden="true"></ion-icon><span>Cerrar sesión</span>
+        </button>
       </div>
+    </aside>
+  </div>
 
-      <div class="pp-info-row">
-        <ion-icon name="bus-outline"></ion-icon>
-        <span *ngIf="assignedBus">{{ assignedBus.placa }} · {{ assignedBus.ruta?.nombre || 'Sin ruta' }}</span>
-        <span *ngIf="!assignedBus" class="no-bus">{{ sinBusTexto }}</span>
-      </div>
-
-      <div class="pp-link" (click)="toggleProfilePanel(); openMensajes()">
-        <ion-icon name="chatbubble-ellipses-outline"></ion-icon><span>Mensajes de mi empresa</span>
-        <span class="pp-badge" *ngIf="mensajesNoLeidos > 0">{{ mensajesNoLeidos > 9 ? '9+' : mensajesNoLeidos }}</span>
-        <ion-icon name="chevron-forward" class="pp-chev"></ion-icon>
-      </div>
-
-      <div class="pp-link" (click)="toggleProfilePanel(); openHistorial()">
-        <ion-icon name="time-outline"></ion-icon><span>Mis viajes</span>
-        <ion-icon name="chevron-forward" class="pp-chev"></ion-icon>
-      </div>
-
-      <div class="pp-link" (click)="toggleProfilePanel(); openCalificaciones()">
-        <ion-icon name="star-outline"></ion-icon><span>Mis calificaciones</span>
-        <ion-icon name="chevron-forward" class="pp-chev"></ion-icon>
-      </div>
-
-      <div class="pp-link" (click)="toggleProfilePanel(); reportarIncidente()">
-        <ion-icon name="warning-outline"></ion-icon><span>Reportar incidente</span>
-        <ion-icon name="chevron-forward" class="pp-chev"></ion-icon>
-      </div>
-    </div>
-
-    <div class="pp-logout" (click)="onLogout()">
-      <ion-icon name="log-out-outline"></ion-icon><span>Cerrar sesión</span>
-    </div>
-  </aside>
-
-  <!-- ====== HISTORIAL DE VIAJES ====== -->
-  <div class="panel-scrim" [class.open]="historialOpen" (click)="closeHistorial()"></div>
-
-  <section class="historial-sheet" [class.open]="historialOpen">
-    <div class="sheet-bar"></div>
+  <!-- ====== MIS VIAJES ====== -->
+  <div class="velo" [class.open]="historialOpen" (click)="closeHistorial()"></div>
+  <section class="hoja" [class.open]="historialOpen" role="dialog" aria-label="Mis viajes">
     <div class="hs-head">
-      <strong>Mis viajes</strong>
-      <ion-icon name="close" (click)="closeHistorial()"></ion-icon>
+      <h2>Mis viajes</h2>
+      <button type="button" class="cerrar" (click)="closeHistorial()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
     </div>
-
-    <div class="hs-list">
-      <div class="hs-empty" *ngIf="loadingHistorial">
-        <ion-spinner name="crescent"></ion-spinner>
-      </div>
-      <div class="hs-row" *ngFor="let v of viajesHistorial">
-        <div class="hs-row-main">
-          <strong>{{ $any(v.ruta)?.nombre || 'Sin ruta' }}</strong>
-          <span>{{ $any(v.bus)?.placa }} · {{ v.inicio | date:'medium' }}</span>
+    <div class="hs-lista">
+      <div class="hs-vacio" *ngIf="loadingHistorial"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
+      <ng-container *ngIf="!loadingHistorial">
+        <div class="hs-fila" *ngFor="let v of viajesHistorial">
+          <div class="hs-info">
+            <strong>{{ $any(v.ruta)?.nombre || 'Sin ruta' }}</strong>
+            <span>{{ v.inicio | date:'EEE d MMM, h:mm a' }}</span>
+            <span>{{ $any(v.bus)?.placa }}<ng-container *ngIf="v.estado !== 'completado'"> · <em>{{ estadoViaje(v.estado) }}</em></ng-container></span>
+          </div>
+          <div class="hs-cifra" *ngIf="v.distancia_km || duracionViaje(v)">
+            <b *ngIf="v.distancia_km">{{ v.distancia_km | number:'1.1-1' }} <small>km</small></b>
+            <span>{{ duracionViaje(v) }}</span>
+          </div>
         </div>
-        <div class="hs-row-meta">
-          <span class="hs-badge" [class.done]="v.estado==='completado'">{{ v.estado }}</span>
-          <span class="hs-km" *ngIf="v.distancia_km">{{ v.distancia_km | number:'1.1-1' }} km</span>
+        <div class="hs-vacio" *ngIf="falloHistorial">
+          <strong>No se pudieron cargar tus viajes</strong>
+          <p>Revisá la señal y probá otra vez.</p>
+          <button type="button" class="bt" (click)="openHistorial()">Reintentar</button>
         </div>
-      </div>
-      <div class="hs-empty" *ngIf="!loadingHistorial && viajesHistorial.length===0">
-        Todavía no tenés viajes registrados
-      </div>
+        <div class="hs-vacio" *ngIf="!falloHistorial && viajesHistorial.length === 0">
+          <strong>Todavía no tenés viajes</strong>
+          <p>Cuando terminés una ruta, queda acá con su duración y sus kilómetros.</p>
+        </div>
+      </ng-container>
     </div>
   </section>
 
   <!-- ====== MIS CALIFICACIONES ====== -->
-  <div class="panel-scrim" [class.open]="calificacionesOpen" (click)="closeCalificaciones()"></div>
-
-  <section class="historial-sheet" [class.open]="calificacionesOpen">
-    <div class="sheet-bar"></div>
+  <div class="velo" [class.open]="calificacionesOpen" (click)="closeCalificaciones()"></div>
+  <section class="hoja" [class.open]="calificacionesOpen" role="dialog" aria-label="Mis calificaciones">
     <div class="hs-head">
-      <strong>Mis calificaciones</strong>
-      <ion-icon name="close" (click)="closeCalificaciones()"></ion-icon>
+      <h2>Mis calificaciones</h2>
+      <button type="button" class="cerrar" (click)="closeCalificaciones()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
     </div>
-
-    <div class="cal-summary" *ngIf="calificacionPromedio !== null">
-      <strong>{{ calificacionPromedio | number:'1.1-1' }}</strong>
-      <div class="cal-stars">
-        <ion-icon *ngFor="let s of [1,2,3,4,5]" [name]="s <= calificacionPromedio! ? 'star' : (s - 0.5 <= calificacionPromedio! ? 'star-half' : 'star-outline')"></ion-icon>
-      </div>
-      <span>{{ misCalificaciones.length }} {{ misCalificaciones.length === 1 ? 'calificación' : 'calificaciones' }}</span>
-    </div>
-
-    <div class="hs-list">
-      <div class="hs-empty" *ngIf="loadingCalificaciones">
-        <ion-spinner name="crescent"></ion-spinner>
-      </div>
-      <div class="hs-row cal-row" *ngFor="let c of misCalificaciones">
-        <div class="hs-row-main">
-          <div class="cal-row-stars">
-            <ion-icon *ngFor="let s of [1,2,3,4,5]" [name]="s <= c.estrellas ? 'star' : 'star-outline'"></ion-icon>
-          </div>
-          <span *ngIf="c.comentario">{{ c.comentario }}</span>
+    <div class="hs-lista">
+      <div class="hs-vacio" *ngIf="loadingCalificaciones"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
+      <ng-container *ngIf="!loadingCalificaciones">
+        <div class="cal-total" *ngIf="calificacionPromedio !== null">
+          <b>{{ calificacionPromedio | number:'1.1-1' }}</b>
+          <span>de 5, con {{ misCalificaciones.length }} {{ misCalificaciones.length === 1 ? 'calificación' : 'calificaciones' }} de pasajeros</span>
         </div>
-        <span class="hs-km">{{ c.created_at | date:'shortDate' }}</span>
-      </div>
-      <div class="hs-empty" *ngIf="!loadingCalificaciones && misCalificaciones.length===0">
-        Todavía no tenés calificaciones en este bus
-      </div>
+        <div class="hs-fila" *ngFor="let c of misCalificaciones">
+          <div class="hs-info">
+            <div class="cal-estrellas" role="img" [attr.aria-label]="c.estrellas + ' de 5 estrellas'">
+              <ion-icon *ngFor="let s of [1,2,3,4,5]" [name]="s <= c.estrellas ? 'star' : 'star-outline'" [class.vacia]="s > c.estrellas" aria-hidden="true"></ion-icon>
+            </div>
+            <p *ngIf="c.comentario">{{ c.comentario }}</p>
+          </div>
+          <span class="hs-fecha">{{ c.created_at | date:'d MMM' }}</span>
+        </div>
+        <div class="hs-vacio" *ngIf="falloCalificaciones">
+          <strong>No se pudieron cargar tus calificaciones</strong>
+          <p>Revisá la señal y probá otra vez.</p>
+          <button type="button" class="bt" (click)="openCalificaciones()">Reintentar</button>
+        </div>
+        <div class="hs-vacio" *ngIf="!falloCalificaciones && misCalificaciones.length === 0">
+          <strong>Todavía no tenés calificaciones</strong>
+          <p>Aparecen cuando un pasajero califica un viaje en este bus.</p>
+        </div>
+      </ng-container>
     </div>
   </section>
 
   <!-- ====== MENSAJES DE LA EMPRESA ====== -->
-  <div class="panel-scrim" [class.open]="mensajesOpen" (click)="closeMensajes()"></div>
-
-  <section class="historial-sheet" [class.open]="mensajesOpen">
-    <div class="sheet-bar"></div>
+  <div class="velo" [class.open]="mensajesOpen" (click)="closeMensajes()"></div>
+  <section class="hoja" [class.open]="mensajesOpen" role="dialog" aria-label="Mensajes de mi empresa">
     <div class="hs-head">
-      <strong>Mensajes de mi empresa</strong>
-      <ion-icon name="close" (click)="closeMensajes()"></ion-icon>
+      <h2>Mensajes de mi empresa</h2>
+      <button type="button" class="cerrar" (click)="closeMensajes()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
     </div>
-
-    <div class="hs-list">
-      <div class="hs-empty" *ngIf="loadingMensajes">
-        <ion-spinner name="crescent"></ion-spinner>
-      </div>
-      <div class="hs-row msg-row" *ngFor="let m of misMensajes">
-        <div class="hs-row-main">
-          <span>{{ m.mensaje }}</span>
+    <div class="hs-lista">
+      <div class="hs-vacio" *ngIf="loadingMensajes"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
+      <ng-container *ngIf="!loadingMensajes">
+        <div class="hs-fila msg" *ngFor="let m of misMensajes" [class.nuevo]="mensajesNuevos.has(m.id)">
+          <div class="hs-info">
+            <span><em *ngIf="mensajesNuevos.has(m.id)">Nuevo</em>{{ m.autor?.nombre_completo || 'Empresa' }}, {{ m.created_at | date:'d MMM, h:mm a' }}</span>
+            <p>{{ m.mensaje }}</p>
+          </div>
         </div>
-        <span class="hs-km">{{ m.autor?.nombre_completo || 'Empresa' }} · {{ m.created_at | date:'short' }}</span>
-      </div>
-      <div class="hs-empty" *ngIf="!loadingMensajes && misMensajes.length===0">
-        Todavía no tenés mensajes de tu empresa
-      </div>
+        <div class="hs-vacio" *ngIf="misMensajes.length === 0">
+          <strong>No tenés mensajes</strong>
+          <p>Lo que te escriba tu empresa aparece acá.</p>
+        </div>
+      </ng-container>
     </div>
   </section>
 
   <!-- ====== ESCÁNER DE BOLETOS (QR) ====== -->
-  <section class="scanner-screen" [class.open]="scannerOpen">
-    <div class="sc-topbar">
-      <ion-icon name="close" class="sc-close" (click)="closeScanner()"></ion-icon>
-      <strong>Escanear boleto</strong>
+  <section class="escaner" [class.open]="scannerOpen" role="dialog" aria-label="Escanear boleto"
+           [class.ok]="scanResult?.ok" [class.fail]="scanResult && !scanResult.ok">
+    <div class="sc-head">
+      <h2>Escanear boleto</h2>
+      <button type="button" class="cerrar" (click)="closeScanner()" aria-label="Cerrar el escáner"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
     </div>
 
-    <div class="sc-camera" *ngIf="!scanResult">
+    <div class="sc-camara" *ngIf="!scanResult">
       <div id="qr-reader"></div>
-      <div class="sc-frame"></div>
-      <p class="sc-hint">Apuntá la cámara al código QR del boleto del pasajero</p>
-      <ion-spinner name="crescent" class="sc-loading" *ngIf="validandoBoleto"></ion-spinner>
+      <div class="sc-marco" aria-hidden="true"></div>
+      <p role="status">{{ validandoBoleto ? 'Revisando el boleto…' : 'Poné el código QR dentro del cuadro' }}</p>
     </div>
 
-    <div class="sc-result" *ngIf="scanResult">
-      <div class="sr-card" [class.ok]="scanResult.ok" [class.fail]="!scanResult.ok">
-        <ion-icon [name]="scanResult.ok ? 'checkmark-circle' : 'close-circle'"></ion-icon>
+    <!-- La pantalla entera es la respuesta: se entiende de reojo, y dice lo
+         mismo con el ícono y la palabra, no solo con el color. -->
+    <ng-container *ngIf="scanResult">
+      <div class="sr-card" role="alert">
+        <ion-icon [name]="scanResult.ok ? 'checkmark' : 'close'" aria-hidden="true"></ion-icon>
         <strong>{{ scanResult.ok ? 'Boleto válido' : 'Boleto no válido' }}</strong>
-        <span *ngIf="scanResult.ok">{{ scanResult.nombre || 'Pasajero' }} · {{ scanResult.ruta }}</span>
-        <span *ngIf="!scanResult.ok">{{ scanResult.motivo }}</span>
+        <p *ngIf="scanResult.ok">{{ scanResult.nombre || 'Pasajero' }}<br />{{ scanResult.ruta }}</p>
+        <p *ngIf="!scanResult.ok">{{ scanResult.motivo }}</p>
       </div>
-      <button class="bx-btn bx-btn--sec bx-btn--lg sc-again" (click)="escanearOtro()">
-        <ion-icon name="qr-code-outline"></ion-icon> Escanear otro
+      <div class="sr-acciones">
+        <button type="button" class="bt" (click)="closeScanner()">Volver</button>
+        <button type="button" class="bt sr-otro" (click)="escanearOtro()"><ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>Escanear otro</button>
+      </div>
+    </ng-container>
+  </section>
+
+  <!-- ====== ANTES DE SALIR ====== -->
+  <dialog #dlgSalida class="dlg dlg-salida" aria-labelledby="ch-salida">
+    <h2 id="ch-salida">Antes de salir</h2>
+    <p>Marcá lo que ya revisaste en el bus.</p>
+    <div class="ck-lista">
+      <button type="button" class="ck-item" *ngFor="let item of REVISION" role="checkbox"
+              [attr.aria-checked]="revisados.has(item)" [class.on]="revisados.has(item)" (click)="revisar(item)">
+        <span class="ck-caja" aria-hidden="true"><ion-icon *ngIf="revisados.has(item)" name="checkmark"></ion-icon></span>
+        {{ item }}
       </button>
     </div>
-  </section>
+    <div class="dlg-acciones">
+      <button type="button" class="bt" (click)="cancelarSalida()">Cancelar</button>
+      <button type="button" class="bt bt-pri ck-ir" [disabled]="faltanRevisar > 0" (click)="confirmarSalida()">
+        {{ faltanRevisar === 0 ? 'Iniciar ruta' : faltanRevisar === 1 ? 'Falta 1' : 'Faltan ' + faltanRevisar }}
+      </button>
+    </div>
+  </dialog>
+
+  <!-- ====== VIAJE COMPLETADO ====== -->
+  <dialog #dlgResumen class="dlg dlg-resumen" aria-labelledby="ch-resumen">
+    <h2 id="ch-resumen">Viaje completado</h2>
+    <p>Dejaste de transmitir. {{ assignedBus?.ruta?.nombre }}</p>
+    <p class="dlg-aviso" *ngIf="cierrePendiente">Falta cerrar el viaje en el servidor: no hubo señal. Al abrir la app de nuevo vas a poder cerrarlo.</p>
+    <dl>
+      <div><dt>Duración</dt><dd>{{ resumen.duracion }}</dd></div>
+      <div><dt>Distancia</dt><dd>{{ resumen.km }} km</dd></div>
+      <div><dt>Paradas</dt><dd>{{ resumen.paradas }}</dd></div>
+    </dl>
+    <div class="dlg-acciones">
+      <button type="button" class="bt bt-pri" (click)="cerrarResumen()">Listo</button>
+    </div>
+  </dialog>
 
 </ion-content>
