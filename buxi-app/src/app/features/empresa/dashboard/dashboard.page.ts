@@ -2516,7 +2516,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   }
 
   async addRuta() {
-    const modal = await this.modalCtrl.create({ component: RutaFormComponent });
+    const modal = await this.modalCtrl.create({ component: RutaFormComponent, componentProps: { rutasEmpresa: this.rutas } });
     await modal.present();
     const { data, role } = await modal.onDidDismiss();
     if (role !== 'confirm' || !data) return;
@@ -2555,7 +2555,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
   }
 
   async editRutaDetails(r: Ruta) {
-    const modal = await this.modalCtrl.create({ component: RutaFormComponent, componentProps: { ruta: r } });
+    const modal = await this.modalCtrl.create({ component: RutaFormComponent, componentProps: { ruta: r, rutasEmpresa: this.rutas } });
     await modal.present();
     const { data, role } = await modal.onDidDismiss();
     if (role !== 'confirm' || !data) return;

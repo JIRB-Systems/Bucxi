@@ -12,6 +12,7 @@
     "lint": "ng lint",
     "iconos": "npx @capacitor/assets generate --android --assetPath resources --iconBackgroundColor \"#0a1628\" --iconBackgroundColorDark \"#0a1628\" --splashBackgroundColor \"#0a1628\" --splashBackgroundColorDark \"#0a1628\"",
     "e2e": "node e2e/smoke.js",
+    "rutas-ctp": "node scripts/rutas-ctp.mjs",
     "portada:3d": "esbuild landing/js/fuente/ruta3d.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outfile=landing/js/ruta3d.min.js"
   },
   "private": true,

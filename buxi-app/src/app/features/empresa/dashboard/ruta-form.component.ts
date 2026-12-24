@@ -6,6 +6,9 @@ import { Ruta, TarifaAresep } from '../../../core/models/transport.model';
 import { nombreCortoLugar } from '../../../core/utils/lugar';
 import { tarifaAdultoMayorTexto, tituloAresep } from '../../../core/utils/aresep';
 import { logError } from '../../../core/utils/log';
+import {
+  RutaCtp, buscarRutasCtp, cargarRutasCtp, codigoCtpNormal, nombreCortoCtp, permisoVencido,
+} from '../../../core/utils/rutas-ctp';
 
 interface PlaceSuggestion { label: string; lat: number; lng: number; }
 
@@ -20,6 +23,23 @@ export class RutaFormComponent implements OnInit {
   // pero origen y destino no — cambiarlos significaría recalcular todo
   // el recorrido, y para eso ya existe el editor de trazado en el mapa.
   @Input() ruta?: Ruta;
+  // Las rutas que la empresa ya tiene: para avisar si repite un número.
+  @Input() rutasEmpresa: Ruta[] = [];
+
+  // Ruta del catálogo oficial del CTP. Es el primer paso: trae el número y el
+  // nombre, y deja la búsqueda de tarifa ya filtrada por esa ruta. Antes el
+  // nombre se escribía a mano y la misma ruta quedaba dos veces con nombres
+  // casi iguales ("Liberia - La Cruz" y "Liberia- La Cruz").
+  ctp: RutaCtp | null = null;
+  ctpQuery = '';
+  ctpResultados: RutaCtp[] = [];
+  ctpSinResultados = false;
+  ctpCargando = false;
+  ctpError = false;
+  ctpDescargado = '';
+  private ctpCatalogo: RutaCtp[] = [];
+  readonly nombreCortoCtp = nombreCortoCtp;
+  readonly permisoVencido = (r: RutaCtp) => permisoVencido(r);
 
   nombre = '';
   color = '#00c853';
@@ -65,6 +85,7 @@ export class RutaFormComponent implements OnInit {
   }
 
   async ngOnInit() {
+    this.cargarCatalogoCtp();
     if (this.ruta) {
       this.nombre = this.ruta.nombre;
       this.color = this.ruta.color;
@@ -78,6 +99,61 @@ export class RutaFormComponent implements OnInit {
         }
       }
     }
+  }
+
+  private async cargarCatalogoCtp() {
+    this.ctpCargando = true;
+    try {
+      const cat = await cargarRutasCtp();
+      this.ctpCatalogo = cat.rutas;
+      this.ctpDescargado = cat.descargado;
+      // Al editar, si la ruta ya tiene número, se muestra la del catálogo.
+      if (!this.ctp && this.codigoRuta) this.ctp = this.delCatalogo(this.codigoRuta);
+      if (this.ctpQuery.trim()) this.onCtpInput();
+    } catch (e) {
+      logError('cargar el catálogo de rutas del CTP', e);
+      this.ctpError = true;
+    } finally {
+      this.ctpCargando = false;
+    }
+  }
+
+  private delCatalogo(codigo: string | null | undefined): RutaCtp | null {
+    const c = codigoCtpNormal(codigo);
+    return c ? this.ctpCatalogo.find(r => codigoCtpNormal(r.c) === c) ?? null : null;
+  }
+
+  onCtpInput() {
+    this.ctpResultados = buscarRutasCtp(this.ctpCatalogo, this.ctpQuery);
+    this.ctpSinResultados = !this.ctpCargando && !!this.ctpQuery.trim() && this.ctpResultados.length === 0;
+  }
+
+  elegirCtp(r: RutaCtp) {
+    this.ctp = r;
+    this.codigoRuta = r.c;
+    if (!this.nombre.trim()) this.nombre = nombreCortoCtp(r.n);
+    this.ctpQuery = '';
+    this.ctpResultados = [];
+    this.ctpSinResultados = false;
+    // Las tarifas de ARESEP de esa ruta, ya listas para elegir el tramo.
+    // ARESEP escribe "501A" y "02" donde el CTP pone "501 A" y "2".
+    if (!this.tarifa) {
+      const cod = codigoCtpNormal(r.c);
+      this.tarifaQuery = cod.length === 1 ? '0' + cod : cod;
+      this.onTarifaInput();
+    }
+  }
+
+  quitarCtp() {
+    this.ctp = null;
+  }
+
+  // Otra ruta de la misma empresa con el mismo número. No se bloquea: una
+  // empresa puede cargar los ramales de una ruta como rutas separadas.
+  get rutaRepetida(): Ruta | null {
+    const c = codigoCtpNormal(this.ctp?.c || this.tarifa?.codigo_ruta || this.codigoRuta);
+    if (!c) return null;
+    return this.rutasEmpresa.find(x => x.id !== this.ruta?.id && codigoCtpNormal(x.codigo_ruta) === c) ?? null;
   }
 
   onTarifaInput() {
@@ -102,6 +178,7 @@ export class RutaFormComponent implements OnInit {
     this.tarifa = t;
     this.precio = t.tarifa_regular;
     this.codigoRuta = t.codigo_ruta;
+    if (!this.ctp) this.ctp = this.delCatalogo(t.codigo_ruta);
     if (!this.nombre.trim()) this.nombre = tituloAresep(t.nombre_fraccionamiento);
     this.tarifaResultados = [];
     this.tarifaQuery = '';
@@ -213,7 +290,9 @@ export class RutaFormComponent implements OnInit {
       nombre: this.nombre.trim(),
       color: this.color,
       precio: this.tarifa ? this.tarifa.tarifa_regular : this.precio,
-      codigo_ruta: this.tarifa ? this.tarifa.codigo_ruta : (this.codigoRuta.trim() || null),
+      // El número del CTP manda: es el oficial (ARESEP a veces lo escribe
+      // distinto, "501A" por "501 A").
+      codigo_ruta: this.ctp?.c ?? (this.tarifa ? this.tarifa.codigo_ruta : (this.codigoRuta.trim() || null)),
       aresep_fraccionamiento: this.tarifa?.codigo_fraccionamiento ?? null,
       origen: this.origenSelected,
       destino: this.destinoSelected,

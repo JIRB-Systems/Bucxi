@@ -113,6 +113,15 @@ button.suggestion {
 
 .tarifa-pie { font-size: 12px !important; color: var(--dash-text-muted) !important; }
 
+// La descripción del CTP enumera ramales y puede ser larga: dos líneas.
+.ctp-detalle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ctp-aviso { color: var(--bx-warning) !important; }
+
 .hint {
   margin-top: 6px;
   font-size: 12px;

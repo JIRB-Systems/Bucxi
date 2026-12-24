@@ -8,6 +8,42 @@
 </ion-header>
 
 <ion-content class="ruta-form-content">
+  <div class="field autocomplete">
+    <label>Ruta oficial del CTP <span class="opt">(recomendado)</span></label>
+    <div class="tarifa-elegida" *ngIf="ctp">
+      <div class="tarifa-datos">
+        <strong>Ruta {{ ctp.c }} · {{ nombreCortoCtp(ctp.n) }}</strong>
+        <span class="tarifa-pie ctp-detalle">{{ tituloAresep(ctp.n) }}</span>
+        <span class="tarifa-pie ctp-aviso" *ngIf="permisoVencido(ctp)">
+          El CTP la registra con el permiso vencido desde {{ ctp.v | date:'d MMM y' }}.
+        </span>
+      </div>
+      <ion-button fill="clear" size="small" (click)="quitarCtp()">Cambiar</ion-button>
+    </div>
+    <ng-container *ngIf="!ctp">
+      <ion-input [(ngModel)]="ctpQuery" (ionInput)="onCtpInput()" fill="outline"
+                 placeholder="Número o recorrido, ej. 521 o Liberia La Cruz"></ion-input>
+      <div class="hint searching" *ngIf="ctpCargando && ctpQuery.trim()">Cargando el catálogo del CTP...</div>
+      <div class="suggestions" *ngIf="ctpResultados.length">
+        <button type="button" class="suggestion tarifa-op" *ngFor="let r of ctpResultados" (click)="elegirCtp(r)">
+          <span class="tarifa-op__txt">
+            <span><b>{{ r.c }}</b> · {{ nombreCortoCtp(r.n) }}</span>
+            <small class="ctp-detalle">{{ tituloAresep(r.n) }}</small>
+          </span>
+        </button>
+      </div>
+      <div class="hint error" *ngIf="ctpSinResultados">
+        No está en el catálogo del CTP. Podés seguir sin elegirla y poner el código a mano.
+      </div>
+      <div class="hint error" *ngIf="ctpError">
+        No se pudo cargar el catálogo del CTP. Podés seguir sin él.
+      </div>
+    </ng-container>
+    <div class="hint error" *ngIf="rutaRepetida as r">
+      Ya tenés la ruta {{ r.codigo_ruta }}: «{{ r.nombre }}». Si es otro ramal, seguí; si es la misma, mejor editá esa.
+    </div>
+  </div>
+
   <div class="field">
     <label>Nombre de la ruta</label>
     <ion-input [(ngModel)]="nombre" placeholder="Ej. San José - Cartago" fill="outline"></ion-input>
@@ -45,7 +81,7 @@
   </div>
 
   <ng-container *ngIf="!tarifa">
-    <div class="field">
+    <div class="field" *ngIf="!ctp">
       <label>Código de ruta <span class="opt">(opcional)</span></label>
       <ion-input [(ngModel)]="codigoRuta" maxlength="20" placeholder="Ej. 521" fill="outline"></ion-input>
     </div>
