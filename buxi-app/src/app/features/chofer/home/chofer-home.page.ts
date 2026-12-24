@@ -1,4 +1,5 @@
 import { Component, ElementRef, OnInit, OnDestroy, inject } from '@angular/core';
+import { formatNumber } from '@angular/common';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
 import * as maplibregl from 'maplibre-gl';
@@ -1264,10 +1265,13 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     const mins = duracionMin % 60;
     const duracionTexto = horas > 0 ? `${horas}h ${mins}min` : `${mins} min`;
 
+    // Ionic no interpreta HTML en el mensaje (se veían los "<br>" escritos):
+    // van saltos de línea y la clase --lineas los respeta.
+    const km = formatNumber(this.tripDistanceKm, 'es-CR', '1.1-1');
     const alert = await this.alertCtrl.create({
-      cssClass: 'buxi-alert',
+      cssClass: ['buxi-alert', 'buxi-alert--lineas'],
       header: 'Viaje completado',
-      message: `Duración: ${duracionTexto}<br>Distancia: ${this.tripDistanceKm.toFixed(1)} km<br>Paradas cumplidas: ${paradasCumplidas}`,
+      message: `Duración: ${duracionTexto}\nDistancia: ${km} km\nParadas cumplidas: ${paradasCumplidas}`,
       buttons: ['Listo'],
     });
     await alert.present();

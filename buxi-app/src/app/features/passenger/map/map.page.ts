@@ -3093,6 +3093,17 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     this.router.navigate(['/auth/login'], { replaceUrl: true });
   }
 
+  private quitarBus(busId: string) {
+    this.busLocationsMap.delete(busId);
+    this.busLastSeen.delete(busId);
+    this.busAnim.delete(busId);
+    this.busPred.delete(busId);
+    this.busVisto.delete(busId);
+    this.busIcono.delete(busId);
+    this.busRetraso.delete(busId);
+    this.busOcupacion.delete(busId);
+  }
+
   private startStaleBusWatcher() {
     this.staleCheckInterval = setInterval(() => {
       const now = Date.now();
@@ -3100,14 +3111,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
       this.busLastSeen.forEach((lastSeen, busId) => {
         const age = now - lastSeen;
         if (age > this.REMOVE_MS) {
-          this.busLocationsMap.delete(busId);
-          this.busLastSeen.delete(busId);
-          this.busAnim.delete(busId);
-          this.busPred.delete(busId);
-          this.busVisto.delete(busId);
-          this.busIcono.delete(busId);
-          this.busRetraso.delete(busId);
-          this.busOcupacion.delete(busId);
+          this.quitarBus(busId);
           cambio = true;
         } else {
           // Un bus que no está en vivo se repinta aunque no lleguen puntos:
@@ -3440,11 +3444,13 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     this.refrescandoEnVivo = true;
     try {
       const ruta = this.activeRuta;
+      const pedidoEn = Date.now();
       const locations = ruta
         ? await this.tracking.getLocationsByRuta(ruta.id)
         : await this.tracking.getLatestLocations();
       // Si mientras tanto cambió la ruta elegida, esta respuesta ya no aplica.
       if (this.activeRuta?.id !== ruta?.id) return;
+      this.quitarTerminados(locations, ruta?.id ?? null, pedidoEn);
       // Los reportes cambian despacio: alcanza con refrescarlos cada minuto.
       if (ruta && Date.now() - this.reportesCargadosEn > 60000) this.cargarReportes(ruta.id);
       for (const loc of locations) {
@@ -3462,6 +3468,28 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     } finally {
       this.refrescandoEnVivo = false;
     }
+  }
+
+  // El servidor solo devuelve los buses en ruta. Uno que dejó de venir
+  // terminó su viaje: se saca ya, en vez de dejarlo 5 min como "sin señal".
+  // No se toca uno con un punto de los últimos 30 s (pudo llegar por Realtime
+  // después de esta consulta) ni el que el pasajero está mirando.
+  private quitarTerminados(vinieron: BusLocation[], rutaId: string | null, pedidoEn: number) {
+    const ids = new Set(vinieron.map(l => l.bus_id));
+    let saco = false;
+    for (const [busId, loc] of [...this.busLocationsMap]) {
+      if (ids.has(busId)) continue;
+      if (rutaId && this.rutaDelBus(busId) !== rutaId) continue;
+      if (busId === this.selectedBus?.bus_id || busId === this.followBusId) continue;
+      if (pedidoEn - Date.parse(loc.timestamp) < 30000) continue;
+      this.quitarBus(busId);
+      saco = true;
+    }
+    if (!saco) return;
+    this.activeBusCount = this.busLocationsMap.size;
+    this.pintarBuses(performance.now());
+    if (this.activeRuta) this.zone.run(() => this.updateETA());
+    else this.zone.run(() => this.programarCercanas());
   }
 
   private startRealtimeTracking() {
