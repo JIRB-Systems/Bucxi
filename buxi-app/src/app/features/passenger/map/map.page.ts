@@ -157,7 +157,7 @@ type ParadaFavorita = { clave: string; nombre: string; lat: number; lng: number;
     './map.paneles.scss',
     './map.desktop.scss', './map.llegar.scss', './map.viaje.scss', './map.cliente.scss', './map.tarifas.scss',
     './map.invitado.scss', './map.red.scss', './map.bus.scss', './map.buscador.scss', './map.cuenta.scss',
-    './map.ficha.scss', './map.ayuda.scss', './map.abordo.scss', './map.tema.scss',
+    './map.ficha.scss', './map.ayuda.scss', './map.abordo.scss', './map.tema.scss', './map.arreglos.scss',
   ],
   standalone: false,
 })
@@ -1731,6 +1731,13 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
 
   get selectedBusSenal(): CalidadSenal {
     return calidadSenal(this.selectedBusEdadS);
+  }
+
+  // Con la señal demorada o perdida, mostrarLlegada ya pone en el detalle
+  // cuándo fue el último GPS (salvo "Fuera de ruta"): la ficha no lo repite.
+  get llegadaDiceElGps(): boolean {
+    const l = this.selectedBusLlegada;
+    return !!l?.detalle && this.selectedBusSenal !== 'en_vivo' && l.principal !== 'Fuera de ruta';
   }
 
   get selectedBusSenalTexto(): string {

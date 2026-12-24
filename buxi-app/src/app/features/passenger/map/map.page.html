@@ -200,8 +200,11 @@
   <!-- Cuántos buses se están viendo. En el teléfono va en la barra de arriba;
        en escritorio, sobre el mapa. -->
   <ng-template #tplVivo>
-    <div class="live-chip" *ngIf="activeBusCount > 0 && !activeRuta && !aBordo">
-      <bx-dato [vivo]="true">{{ conteoBuses.enVivo }} {{ conteoBuses.enVivo === 1 ? 'bus' : 'buses' }} en vivo</bx-dato>
+    <!-- Si ninguno transmite, no va el ícono de en vivo con un cero al lado:
+         se dice que ninguno está en vivo. -->
+    <div class="live-chip" *ngIf="activeBusCount > 0 && !activeRuta && !aBordo" [class.live-chip--sin-vivo]="!conteoBuses.enVivo">
+      <bx-dato *ngIf="conteoBuses.enVivo" [vivo]="true">{{ conteoBuses.enVivo }} {{ conteoBuses.enVivo === 1 ? 'bus' : 'buses' }} en vivo</bx-dato>
+      <span *ngIf="!conteoBuses.enVivo">Ningún bus en vivo</span>
       <small *ngIf="conteoBuses.sinSenal">{{ conteoBuses.sinSenal }} sin señal reciente</small>
     </div>
   </ng-template>
@@ -685,7 +688,8 @@
         <dd><b>{{ selectedBus.velocidad | number:'1.0-0' }} km/h</b><ng-container *ngIf="selectedBusSenal === 'en_vivo'"> · GPS {{ selectedBusAgeText | lowercase }}</ng-container></dd>
       </div>
     </dl>
-    <div class="sheet-updated" *ngIf="selectedBusSenal !== 'en_vivo'" [ngClass]="'sheet-updated--' + selectedBusSenal">
+    <!-- Si la llegada ya dice cuándo fue el último GPS, no se repite abajo. -->
+    <div class="sheet-updated" *ngIf="selectedBusSenal !== 'en_vivo' && !llegadaDiceElGps" [ngClass]="'sheet-updated--' + selectedBusSenal">
       <span class="pulse-dot" aria-hidden="true"></span>
       Último GPS {{ selectedBusAgeText | lowercase }}
     </div>

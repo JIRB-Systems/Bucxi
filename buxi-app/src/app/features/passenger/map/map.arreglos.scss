@@ -1,0 +1,65 @@
+// Arreglos que encontró la propuesta de Antigravity/OpenCode y que el diseño
+// de Claude no cubría. Van al final de styleUrls para pisar a las demás hojas.
+
+// El contenedor del mapa esconde paneles fuera de pantalla, así que su scroll
+// mide más que el teléfono. Con overflow-x hidden ese sobrante igual se puede
+// desplazar por código (scrollIntoView, el foco de un campo, el teclado) y el
+// mapa se corría a la izquierda dejando una franja vacía. clip no se desplaza.
+ion-content.map-content::part(scroll) {
+  overflow-x: clip;
+}
+
+// "No pudimos cargar el mapa": antes quedaba al 40 % de la pantalla, encima de
+// la hoja de inicio y de los paneles. Ahora va debajo de la barra de arriba.
+.mapa-fallo {
+  inset: auto 14px auto 14px;
+  top: calc(env(safe-area-inset-top, 20px) + 68px);
+  z-index: 950;
+  .loading-pill {
+    max-width: 100%;
+    padding: 8px 8px 8px 14px;
+    border-radius: 12px;
+    background: var(--bx-bg-2);
+    box-shadow: var(--bx-shadow-2);
+  }
+  span { font-size: 13px; }
+  ion-icon { flex: none; }
+  button { flex: none; min-height: 44px; border-radius: 10px; color: var(--bx-ink); }
+}
+@media (min-width: 900px) {
+  .mapa-fallo { top: 88px; }
+}
+
+// Las paradas del viaje se leen enteras: con una sola línea y puntos
+// suspensivos, "Subí en … · bajá en …" perdía justo dónde bajarse.
+.vj-paradas {
+  line-height: 1.35;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+}
+
+// Ficha de empresa: el nombre va en su propio renglón. Entre la flecha, el
+// logo y el botón Seguir le quedaban unos 140 px y un nombre largo se partía
+// a mitad de palabra.
+.empresa-detail-screen .ed-topbar {
+  flex-wrap: wrap;
+  row-gap: 10px;
+
+  .ed-info {
+    order: 5;
+    flex: 1 0 100%;
+    strong { font-size: clamp(20px, 1.9vw, 25px); line-height: 1.15; overflow-wrap: normal; word-break: normal; }
+  }
+}
+
+// El botón trae .bx-btn--bloque (ancho 100 %) más márgenes de 16 px: medía más
+// que la pantalla y la ficha de empresa se podía correr de lado.
+.empresa-detail-screen .ed-ver-todas {
+  width: auto;
+  align-self: stretch;
+}
+
+// Sin ningún bus transmitiendo, el contador no lleva el color de en vivo.
+.live-chip--sin-vivo { color: var(--bx-text-2); }
