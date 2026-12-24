@@ -1,11 +1,13 @@
 // ====== BUSCADOR CON ORIGEN Y DESTINO + HOJA DE RUTA COMPACTA ======
 // Hoja aparte por el presupuesto de estilos de map.page.scss.
 
-// ---- Barra superior: el buscador manda ----
-// Más alto que el logo y el perfil, y en dos líneas: la pregunta y desde
-// dónde se calcula el viaje. Es un botón de verdad (teclado y lector).
+// ---- Barra superior: logo · buscador · perfil ----
+// El buscador va en dos líneas (la pregunta y desde dónde se calcula el
+// viaje) y es un botón de verdad (teclado y lector). Las tres piezas miden lo
+// mismo: con el buscador más alto que el logo y el perfil, la fila se veía
+// despareja y los nombres de calles y barrios se colaban entre ellas.
 .tb-search {
-  height: 50px;
+  height: 48px;
   padding: 0 16px;
   font-family: var(--bx-font);
   text-align: left;
@@ -14,6 +16,24 @@
 
   &:focus-visible { outline: 2px solid var(--bx-green-bright); outline-offset: 2px; }
   ion-icon { font-size: 20px; color: var(--bx-green-bright); }
+}
+
+.tb-logo, .tb-profile { width: 48px; height: 48px; }
+.tb-logo { border-radius: 16px; img { height: 28px; } }
+
+// Una sombra que se desvanece detrás de la barra: los textos del mapa quedan
+// debajo, apagados, en vez de leerse pegados al logo.
+.top-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% + 32px);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(6, 14, 28, 0.82) 0%, rgba(6, 14, 28, 0.55) 55%, rgba(6, 14, 28, 0) 100%);
+}
+.light-map .top-overlay::before {
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.5) 55%, rgba(255, 255, 255, 0) 100%);
 }
 
 .tb-q {
