@@ -2,8 +2,9 @@
 // Hoja aparte por el presupuesto de estilos de map.page.scss.
 
 // ---- Barra superior: logo · buscador · perfil ----
-// El buscador va en dos líneas (la pregunta y desde dónde se calcula el
-// viaje) y es un botón de verdad (teclado y lector). Las tres piezas miden lo
+// El buscador muestra la pregunta (o el destino elegido) y, solo si el viaje
+// sale de otro lugar, desde dónde. Es un botón de verdad (teclado y lector).
+// Las tres piezas miden lo
 // mismo: con el buscador más alto que el logo y el perfil, la fila se veía
 // despareja y los nombres de calles y barrios se colaban entre ellas.
 .tb-search {

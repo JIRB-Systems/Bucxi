@@ -137,7 +137,9 @@
         <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
         <div class="tb-q">
           <span [class.con-destino]="!!viaje">{{ viaje ? viaje.destino.nombre : '¿A dónde vas?' }}</span>
-          <small>{{ viaje ? 'Desde ' + (viaje.origen ? viaje.origen.nombre : 'tu ubicación') : (tieneUbicacion ? 'Desde tu ubicación' : 'Te digo qué bus tomar') }}</small>
+          <!-- Solo cuando el viaje sale de otro lugar que no es donde está la
+               persona: "Desde tu ubicación" no aportaba nada. -->
+          <small *ngIf="viaje?.origen as origen">Desde {{ origen.nombre }}</small>
         </div>
       </button>
       <!-- El ícono va siempre debajo y la foto encima: si la foto no carga,
