@@ -441,7 +441,10 @@ export function createMap(opts: {
     // de carga bloquea la pantalla entera: la app queda inutilizable por un
     // fallo de un tercero. Mejor devolver el mapa vacío y dejar que el resto
     // de la interfaz funcione.
-    map.on('error', done);
+    // Solo los errores del estilo en sí. Un pedazo del mapa (tile) que no
+    // bajó trae `sourceId` y no impide que el resto cargue: rendirse por eso
+    // dejaba el aviso "No pudimos cargar el mapa" sobre un mapa que andaba.
+    map.on('error', (e: { sourceId?: string }) => { if (!e?.sourceId) done(); });
     setTimeout(done, 8000);
   });
 }

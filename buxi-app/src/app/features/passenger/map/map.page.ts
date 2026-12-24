@@ -2402,7 +2402,26 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     } finally {
       this.mapaFallo = !estiloCargo(this.map);
       this.loading = false;
+      // createMap no espera más de 8 s, pero con red lenta el estilo puede
+      // llegar después. Antes el aviso quedaba puesto aunque el mapa ya se
+      // viera; ahora, cuando llega, se arma lo que faltó y se saca el aviso.
+      if (this.mapaFallo) this.map.once('load', () => this.zone.run(() => this.estiloLlegoTarde()));
     }
+  }
+
+  private estiloLlegoTarde() {
+    if (this.destroyed) return;
+    this.mapaFallo = false;
+    // Todas revisan si su capa ya existe: repetirlas no duplica nada.
+    try { setRelieve(this.map, this.tipoMapa === 'relieve', this.darkMode); } catch {}
+    try { capaComercios(this.map, this.darkMode); } catch {}
+    try { paradasDelMapaBase(this.map, this.darkMode); } catch {}
+    this.cargarParadasPropias();
+    // Las líneas de las rutas también son capas del estilo: se redibujan como
+    // al volver a esta pantalla. Si el pasajero ya abrió otra ruta mientras
+    // tanto, no se le cierra.
+    const rutaPedida = this.route.snapshot.queryParams['ruta'] || null;
+    if (!this.activeRuta || this.activeRuta.id === rutaPedida) this.ionViewWillEnter();
   }
 
   reintentarMapa() {
