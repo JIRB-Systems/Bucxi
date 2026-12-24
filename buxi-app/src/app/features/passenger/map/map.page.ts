@@ -5285,6 +5285,8 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
   // hacia esa parada. Antes mostraba solo la parada más cercana y cuánto se
   // caminaba, y para saber si venía algún bus había que elegir la ruta.
   cercanas: Cercana[] = [];
+  // La lista muestra hasta 3; el resumen dice cuántas rutas hay de verdad.
+  cercanasTotal = 0;
   private cercanasEn = 0;
   private cercanasTimer: any = null;
   // Más lejos que esto la ruta no está "cerca": para llegar a la parada
@@ -5390,8 +5392,8 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
   get cercaLinea(): string {
     const d = this.cercaDestacada;
     if (d) return `${rutaCorta(d.ruta.nombre)} llega en ${d.minutos === 0 ? 'menos de 1' : d.minutos} min`;
-    const n = this.cercanas.length;
-    if (n) {
+    const n = this.cercanasTotal;
+    if (this.cercanas.length) {
       // Sin buses en camino, lo útil es cuándo sale el próximo (según horario).
       const conSalida = this.cercanas.filter(c => c.salidaMin !== null)
         .sort((a, b) => a.salidaMin! - b.salidaMin!)[0];
@@ -5424,6 +5426,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     this.recalcularFavoritas();
     if (!this.tieneUbicacion || this.paradasPorRuta.size === 0) {
       this.cercanas = [];
+      this.cercanasTotal = 0;
       return;
     }
     const ahora = Date.now();
@@ -5459,6 +5462,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     // el resto, de la parada más cercana a la más lejana.
     filas.sort((a, b) => (a.minutos ?? Infinity) - (b.minutos ?? Infinity) || a.distanciaKm - b.distanciaKm);
     this.cercanas = filas.slice(0, 3);
+    this.cercanasTotal = filas.length;
   }
 
   // Color del texto sobre el color de una ruta (barra del planificador).
