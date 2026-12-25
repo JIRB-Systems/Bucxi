@@ -1,10 +1,12 @@
 import { Component, ElementRef, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
 import { formatNumber } from '@angular/common';
 import { Router } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, Platform, ToastController } from '@ionic/angular';
+import { Subscription } from 'rxjs';
 import * as maplibregl from 'maplibre-gl';
 import { Geolocation } from '@capacitor/geolocation';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, PluginListenerHandle, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { App } from '@capacitor/app';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { FeaturesService } from '../../../core/services/features.service';
@@ -31,6 +33,7 @@ import { supabaseClient } from '../../../core/supabase-client';
 import { suscribirCambios } from '../../../core/utils/live';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { TemaChofer, esDeDia, leerTema, guardarTema } from './tema-chofer';
+import { rumboGpsFiable } from './rumbo-chofer';
 
 @Component({
   selector: 'app-chofer-home',
@@ -317,10 +320,29 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     this.dia = this.tema === 'auto'
       ? esDeDia(new Date(), this.currentLat || undefined, this.currentLng || undefined)
       : this.tema === 'dia';
+    this.pintarBarras();
     // Cambiar el estilo borra el mapa y lo vuelve a bajar: sin red quedaría
     // vacío. Se espera a que haya (se vuelve a mirar cada minuto).
     if (!this.mapaListo || this.dia === this.mapaDeDia || this.transmisionCaida || !navigator.onLine) return;
     this.pintarMapa();
+  }
+
+  // La hora y la batería de Android siguen al modo del teléfono, no al de
+  // esta pantalla: con el teléfono en oscuro y la pantalla en día quedaban
+  // blancas sobre blanco (y al revés de noche). Al salir vuelven a seguirlo.
+  // Solo cuando la página pasa por debajo de las barras (WebView 140 o más,
+  // que es cuando Capacitor informa un margen arriba): con un WebView viejo
+  // Android pone su propia franja, del color del modo del teléfono, y ahí el
+  // modo del teléfono es el que acierta.
+  private barrasDeDia: boolean | null = null;
+
+  private pintarBarras() {
+    if (!Capacitor.isNativePlatform() || this.barrasDeDia === this.dia) return;
+    const arriba = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top'));
+    if (!(arriba > 0)) return;
+    this.barrasDeDia = this.dia;
+    SystemBars.setStyle({ style: this.dia ? SystemBarsStyle.Light : SystemBarsStyle.Dark })
+      .catch(() => { /* sin el plugin quedan como estaban */ });
   }
 
   // setStyle descarta las fuentes, las capas y los íconos propios: hay que
@@ -374,6 +396,8 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   async ngOnInit() {
     window.addEventListener('online', this.alVolverLaRed);
     this.temaTimer = setInterval(() => this.actualizarTema(), 60000);
+    this.escucharAtras();
+    this.pintarBarras();
     try {
       this.profile = await this.supabase.getProfile();
       if (this.profile) {
@@ -1099,10 +1123,11 @@ export class ChoferHomePage implements OnInit, OnDestroy {
 
   private updatePosition(lat: number, lng: number, speedMs?: number | null, headingDeg?: number | null) {
     // El rumbo del bus es lo que orienta su ícono en el mapa del pasajero.
-    // `coords.heading` sólo llega en dispositivos con brújula y en movimiento;
-    // cuando falta, se deduce del desplazamiento desde el punto anterior. Sin
-    // esto todos los buses apuntarían al norte para siempre.
-    if (headingDeg !== null && headingDeg !== undefined && !isNaN(headingDeg)) {
+    // `coords.heading` sólo llega en dispositivos con brújula y en movimiento,
+    // y con el bus quieto es ruido (ver rumbo-chofer.ts); en esos casos se
+    // deduce del desplazamiento desde el punto anterior. Sin esto todos los
+    // buses apuntarían al norte para siempre.
+    if (rumboGpsFiable(headingDeg, speedMs)) {
       this.currentHeading = headingDeg;
     } else if (this.lastLat !== 0 || this.lastLng !== 0) {
       // Menos de ~5 m es ruido de GPS estando quieto: el rumbo calculado sería
@@ -1176,10 +1201,31 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     }
 
     if (this.tracking) {
-      await this.stopTracking();
+      this.pedirTerminar();
     } else {
       this.showChecklistThenStart();
     }
+  }
+
+  // ---- TERMINAR RUTA ----
+  // Un toque sin querer cerraba el viaje sin vuelta atrás: el bus salía del
+  // mapa de los pasajeros y había que abrir un viaje nuevo. Ahora pregunta
+  // antes, y la salida segura es la verde.
+  @ViewChild('dlgTerminar') private dlgTerminar?: ElementRef<HTMLDialogElement>;
+
+  private pedirTerminar() {
+    const dlg = this.dlgTerminar?.nativeElement;
+    if (!dlg) { void this.stopTracking(); return; }
+    if (!dlg.open) dlg.showModal();
+  }
+
+  seguirEnRuta() {
+    this.dlgTerminar?.nativeElement.close();
+  }
+
+  confirmarTerminar() {
+    this.dlgTerminar?.nativeElement.close();
+    if (this.tracking) void this.stopTracking();
   }
 
   // ---- ANTES DE SALIR ----
@@ -1862,6 +1908,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       return;
     }
     this.calificacionesOpen = true;
+    this.enfocarCapa();
     this.loadingCalificaciones = true;
     this.falloCalificaciones = false;
     try {
@@ -1880,12 +1927,14 @@ export class ChoferHomePage implements OnInit, OnDestroy {
 
   closeCalificaciones() {
     this.calificacionesOpen = false;
+    this.enfocarCapa('.tb-menu');
   }
 
   // ---- ESCÁNER DE BOLETOS (QR) ----
   async openScanner() {
     this.scanResult = null;
     this.scannerOpen = true;
+    this.enfocarCapa();
     // El <div id="qr-reader"> recién existe después de este render.
     setTimeout(() => this.startScanner(), 60);
   }
@@ -1904,6 +1953,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
       const toast = await this.toastCtrl.create({ ...this.formaAviso, message: 'No se pudo acceder a la cámara', duration: 2500, color: 'danger', position: 'top' });
       await toast.present();
       this.scannerOpen = false;
+      this.enfocarCapa('.mc-scan');
     }
   }
 
@@ -1939,6 +1989,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
 
   async closeScanner() {
     this.scannerOpen = false;
+    this.enfocarCapa('.mc-scan');
     this.scanResult = null;
     await this.stopScanner();
   }
@@ -1954,6 +2005,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   async openHistorial() {
     if (!this.profile) return;
     this.historialOpen = true;
+    this.enfocarCapa();
     this.loadingHistorial = true;
     this.falloHistorial = false;
     try {
@@ -1968,6 +2020,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
 
   closeHistorial() {
     this.historialOpen = false;
+    this.enfocarCapa('.tb-menu');
   }
 
   // ---- MENSAJES DE LA EMPRESA ----
@@ -1983,6 +2036,7 @@ export class ChoferHomePage implements OnInit, OnDestroy {
   async openMensajes() {
     if (!this.profile) return;
     this.mensajesOpen = true;
+    this.enfocarCapa();
     this.loadingMensajes = true;
     try {
       this.misMensajes = await this.choferService.getMisMensajes(this.profile.id);
@@ -2002,12 +2056,73 @@ export class ChoferHomePage implements OnInit, OnDestroy {
 
   closeMensajes() {
     this.mensajesOpen = false;
+    this.enfocarCapa('.tb-menu');
   }
 
   // ---- PANEL DE PERFIL ----
   toggleProfilePanel() {
     this.profilePanelOpen = !this.profilePanelOpen;
     if (!this.profilePanelOpen) this.editingProfile = false;
+    this.enfocarCapa('.tb-menu');
+  }
+
+  // Al abrir una capa el foco entra a su botón de cerrar; al cerrarla vuelve
+  // a la tecla que la abrió. Sin esto, con teclado o lector de pantalla el
+  // foco quedaba atrás, en el mapa tapado.
+  private enfocarCapa(origen?: string) {
+    requestAnimationFrame(() => {
+      const pagina = this.elRef.nativeElement;
+      const cerrar = pagina.querySelector<HTMLElement>('.panel.open .cerrar, .hoja.open .cerrar, .escaner.open .cerrar');
+      (cerrar ?? (origen ? pagina.querySelector<HTMLElement>(origen) : null))?.focus();
+    });
+  }
+
+  // Tab no sale de la capa abierta: da la vuelta del último control al primero.
+  mantenerFoco(tecla: KeyboardEvent) {
+    if (tecla.key !== 'Tab') return;
+    const capa = tecla.currentTarget as HTMLElement;
+    const controles = Array.from(capa.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)'));
+    const primero = controles[0];
+    const ultimo = controles.at(-1);
+    if (tecla.shiftKey && document.activeElement === primero) {
+      tecla.preventDefault();
+      ultimo?.focus();
+    } else if (!tecla.shiftKey && document.activeElement === ultimo) {
+      tecla.preventDefault();
+      primero?.focus();
+    }
+  }
+
+  // ---- BOTÓN ATRÁS DE ANDROID ----
+  // Sin nadie escuchando 'backButton', Capacitor hace retroceder el WebView:
+  // no cerraba la hoja ni el diálogo abiertos y podía sacar al chofer de esta
+  // pantalla, que al cerrarse apaga el GPS (ngOnDestroy). Con un oyente,
+  // Capacitor le pasa el botón a Ionic: los avisos de Ionic se cierran solos
+  // (prioridad 100) y lo demás lo resuelve alTocarAtras.
+  private platform = inject(Platform);
+  private atrasNativo: PluginListenerHandle | null = null;
+  private atrasIonic: Subscription | null = null;
+
+  private escucharAtras() {
+    if (!Capacitor.isNativePlatform()) return;
+    App.addListener('backButton', () => { /* lo atiende Ionic */ })
+      .then(h => { if (this.destroyed) h.remove(); else this.atrasNativo = h; })
+      .catch(() => { /* sin el plugin queda el comportamiento de siempre */ });
+    this.atrasIonic = this.platform.backButton.subscribeWithPriority(10, () => this.alTocarAtras());
+  }
+
+  private alTocarAtras() {
+    if (this.dlgResumen?.nativeElement.open) return this.cerrarResumen();
+    if (this.dlgTerminar?.nativeElement.open) return this.seguirEnRuta();
+    if (this.dlgSalida?.nativeElement.open) return this.cancelarSalida();
+    if (this.scannerOpen) return void this.closeScanner();
+    if (this.mensajesOpen) return this.closeMensajes();
+    if (this.calificacionesOpen) return this.closeCalificaciones();
+    if (this.historialOpen) return this.closeHistorial();
+    if (this.profilePanelOpen) return this.toggleProfilePanel();
+    // Nada abierto: la app pasa al fondo, como cualquier otra, sin cerrar
+    // esta pantalla ni el viaje.
+    void App.minimizeApp().catch(() => { /* no disponible */ });
   }
 
   startEditProfile() {
@@ -2099,6 +2214,11 @@ export class ChoferHomePage implements OnInit, OnDestroy {
     clearTimeout(this.centrarTimer);
     clearTimeout(this.vigiaGesto);
     window.removeEventListener('online', this.alVolverLaRed);
+    this.atrasIonic?.unsubscribe();
+    void this.atrasNativo?.remove();
+    if (this.barrasDeDia !== null) {
+      SystemBars.setStyle({ style: SystemBarsStyle.Default }).catch(() => { /* idem */ });
+    }
     if (this.panicoTimer) clearTimeout(this.panicoTimer);
     if (this.liveChannel) supabaseClient().removeChannel(this.liveChannel);
     if (this.flotaChannel) supabaseClient().removeChannel(this.flotaChannel);

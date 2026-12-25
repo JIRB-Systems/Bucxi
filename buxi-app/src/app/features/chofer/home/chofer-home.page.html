@@ -101,7 +101,7 @@
           <svg class="panic-anillo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"></circle></svg>
           <span aria-hidden="true">SOS</span>
         </button>
-        <span class="sos-ayuda" aria-hidden="true">{{ sendingPanic ? 'Enviando' : 'Mantené' }}</span>
+        <span class="sos-ayuda" aria-hidden="true">{{ sendingPanic ? 'Enviando' : 'Mantené presionado' }}</span>
       </div>
 
       <div class="c-lado">
@@ -164,7 +164,9 @@
     <!-- ====== PANEL DEL CHOFER ====== -->
     <div class="velo velo-panel" [class.open]="profilePanelOpen" (click)="toggleProfilePanel()"></div>
 
-    <aside class="panel" [class.open]="profilePanelOpen" aria-label="Tu perfil">
+    <aside class="panel" [class.open]="profilePanelOpen" aria-label="Tu perfil"
+           [attr.role]="profilePanelOpen ? 'dialog' : null" [attr.aria-modal]="profilePanelOpen ? 'true' : null"
+           (keydown)="profilePanelOpen && mantenerFoco($event)" (keydown.escape)="profilePanelOpen && toggleProfilePanel()">
       <div class="pp-head">
         <div class="pp-avatar">
           <ion-icon name="person" aria-hidden="true"></ion-icon>
@@ -240,7 +242,8 @@
 
   <!-- ====== MIS VIAJES ====== -->
   <div class="velo" [class.open]="historialOpen" (click)="closeHistorial()"></div>
-  <section class="hoja" [class.open]="historialOpen" role="dialog" aria-label="Mis viajes">
+  <section class="hoja" [class.open]="historialOpen" role="dialog" aria-modal="true" aria-label="Mis viajes"
+           (keydown)="mantenerFoco($event)" (keydown.escape)="closeHistorial()">
     <div class="hs-head">
       <h2>Mis viajes</h2>
       <button type="button" class="cerrar" (click)="closeHistorial()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
@@ -274,7 +277,8 @@
 
   <!-- ====== MIS CALIFICACIONES ====== -->
   <div class="velo" [class.open]="calificacionesOpen" (click)="closeCalificaciones()"></div>
-  <section class="hoja" [class.open]="calificacionesOpen" role="dialog" aria-label="Mis calificaciones">
+  <section class="hoja" [class.open]="calificacionesOpen" role="dialog" aria-modal="true" aria-label="Mis calificaciones"
+           (keydown)="mantenerFoco($event)" (keydown.escape)="closeCalificaciones()">
     <div class="hs-head">
       <h2>Mis calificaciones</h2>
       <button type="button" class="cerrar" (click)="closeCalificaciones()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
@@ -310,7 +314,8 @@
 
   <!-- ====== MENSAJES DE LA EMPRESA ====== -->
   <div class="velo" [class.open]="mensajesOpen" (click)="closeMensajes()"></div>
-  <section class="hoja" [class.open]="mensajesOpen" role="dialog" aria-label="Mensajes de mi empresa">
+  <section class="hoja" [class.open]="mensajesOpen" role="dialog" aria-modal="true" aria-label="Mensajes de mi empresa"
+           (keydown)="mantenerFoco($event)" (keydown.escape)="closeMensajes()">
     <div class="hs-head">
       <h2>Mensajes de mi empresa</h2>
       <button type="button" class="cerrar" (click)="closeMensajes()" aria-label="Cerrar"><ion-icon name="close" aria-hidden="true"></ion-icon></button>
@@ -333,7 +338,8 @@
   </section>
 
   <!-- ====== ESCÁNER DE BOLETOS (QR) ====== -->
-  <section class="escaner" [class.open]="scannerOpen" role="dialog" aria-label="Escanear boleto"
+  <section class="escaner" [class.open]="scannerOpen" role="dialog" aria-modal="true" aria-label="Escanear boleto"
+           (keydown)="mantenerFoco($event)" (keydown.escape)="closeScanner()"
            [class.ok]="scanResult?.ok" [class.fail]="scanResult && !scanResult.ok">
     <div class="sc-head">
       <h2>Escanear boleto</h2>
@@ -378,6 +384,16 @@
       <button type="button" class="bt bt-pri ck-ir" [disabled]="faltanRevisar > 0" (click)="confirmarSalida()">
         {{ faltanRevisar === 0 ? 'Iniciar ruta' : faltanRevisar === 1 ? 'Falta 1' : 'Faltan ' + faltanRevisar }}
       </button>
+    </div>
+  </dialog>
+
+  <!-- ====== ¿TERMINAR LA RUTA? ====== -->
+  <dialog #dlgTerminar class="dlg dlg-terminar" aria-labelledby="ch-terminar" aria-describedby="ch-terminar-txt">
+    <h2 id="ch-terminar">¿Terminar la ruta?</h2>
+    <p id="ch-terminar-txt">Vas a dejar de transmitir y el bus sale del mapa de los pasajeros. Para un descanso corto, usá Pausa.</p>
+    <div class="dlg-acciones">
+      <button type="button" class="bt" (click)="confirmarTerminar()">Terminar</button>
+      <button type="button" class="bt bt-pri" autofocus (click)="seguirEnRuta()">Seguir en ruta</button>
     </div>
   </dialog>
 

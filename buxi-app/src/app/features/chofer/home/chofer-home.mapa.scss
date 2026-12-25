@@ -45,11 +45,14 @@
 @keyframes sos-anillo { to { stroke-dashoffset: 0; } }
 
 .sos-ayuda {
+  max-width: 116px;
   padding: 3px 10px;
   border-radius: 6px;
   background: var(--ch-fondo);
   font-size: 15px;
   font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
 }
 
 // ---- Velocidad y cámara ----
