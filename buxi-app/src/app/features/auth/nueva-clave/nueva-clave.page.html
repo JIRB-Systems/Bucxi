@@ -30,6 +30,7 @@
           <span class="auth-err" role="alert" *ngIf="campoMal('password') && form.get('password')?.hasError('required')">Escribí una contraseña</span>
           <span class="auth-err" role="alert" *ngIf="campoMal('password') && form.get('password')?.hasError('debil')">Le falta: {{ regla }}</span>
           <span class="auth-err" role="alert" *ngIf="campoMal('password') && form.get('password')?.hasError('maxlength')">Puede tener hasta 72 caracteres</span>
+          <span class="auth-err" role="alert" *ngIf="campoMal('password') && form.get('password')?.hasError('filtrada')">Apareció en filtraciones de otros sitios. Elegí otra.</span>
         </div>
 
         <div class="auth-field" [class.has-error]="noCoinciden || campoMal('confirmar')">

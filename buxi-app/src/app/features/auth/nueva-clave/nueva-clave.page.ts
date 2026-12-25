@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { claveValida, REGLA_CLAVE } from '../../../core/utils/clave';
+import { claveFiltrada } from '../../../core/utils/clave-filtrada';
 import { logError } from '../../../core/utils/log';
 
 // Adonde llega el enlace del correo de "olvidé mi contraseña". El enlace ya
@@ -65,6 +66,12 @@ export class NuevaClavePage implements OnInit {
     const loading = await this.loadingCtrl.create({ message: 'Guardando...' });
     await loading.present();
     try {
+      if (await claveFiltrada(this.form.value.password)) {
+        const campo = this.form.get('password');
+        campo?.setErrors({ filtrada: true });
+        campo?.markAsTouched();
+        return;
+      }
       await this.supabase.actualizarClave(this.form.value.password);
       try {
         const profile = await this.supabase.getProfile();

@@ -24,6 +24,7 @@ import { createMap, desplazamientoLibre, lugaresDelMapa, estiloCargo, soloParada
 import { logError } from '../../../core/utils/log';
 import { normalizarTelefono } from '../../../core/utils/telefono';
 import { claveValida, REGLA_CLAVE } from '../../../core/utils/clave';
+import { claveFiltrada, MENSAJE_CLAVE_FILTRADA } from '../../../core/utils/clave-filtrada';
 import { ParadaMunicipal, ParadasMunicipalesService } from '../../../core/services/paradas-municipales.service';
 import { ModeloBus, esModeloBus, nombreModeloBus } from '../../../core/utils/bus-modelos';
 import { fotoCuadrada } from '../../../core/utils/imagen';
@@ -2888,6 +2889,10 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     }
     this.guardandoClave = true;
     try {
+      if (await claveFiltrada(this.claveNueva)) {
+        await this.toast(MENSAJE_CLAVE_FILTRADA, 'warning');
+        return;
+      }
       await this.supabase.actualizarClave(this.claveNueva);
       this.cancelCambiarClave();
       await this.toast('Contraseña actualizada');

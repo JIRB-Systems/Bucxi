@@ -5,6 +5,7 @@ import { LoadingController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { normalizarTelefono } from '../../../core/utils/telefono';
 import { claveValida, REGLA_CLAVE } from '../../../core/utils/clave';
+import { claveFiltrada, MENSAJE_CLAVE_FILTRADA } from '../../../core/utils/clave-filtrada';
 import { CaptchaComponent } from '../../../shared/captcha/captcha.component';
 import { esErrorDeCaptcha, MENSAJE_CAPTCHA } from '../../../shared/captcha/error-captcha';
 import { environment } from '../../../../environments/environment';
@@ -105,10 +106,22 @@ export class RegisterPage implements OnDestroy {
 
     const loading = await this.loadingCtrl.create({ message: 'Creando cuenta...' });
     await loading.present();
+    let usoCaptcha = false;
 
     try {
       const { nombre_completo, email, password, telefono, provincia } = this.registerForm.value;
 
+      // Antes de gastar el captcha: una contraseña que ya circula en
+      // filtraciones no sirve aunque cumpla la regla.
+      if (await claveFiltrada(password)) {
+        const campo = this.registerForm.get('password');
+        campo?.setErrors({ filtrada: true });
+        campo?.markAsTouched();
+        await this.aviso(MENSAJE_CLAVE_FILTRADA, 'warning');
+        return;
+      }
+
+      usoCaptcha = true;
       const data = await this.supabase.signUp(email.trim(), password, {
         nombre_completo,
         telefono: normalizarTelefono(telefono) || undefined,
@@ -138,7 +151,7 @@ export class RegisterPage implements OnDestroy {
       await toast.present();
     } finally {
       await loading.dismiss();
-      this.captcha?.reiniciar();
+      if (usoCaptcha) this.captcha?.reiniciar();
     }
   }
 

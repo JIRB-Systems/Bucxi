@@ -39,7 +39,8 @@
                 <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
               </button>
             </div>
-            <span class="auth-err" role="alert" *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid">Todavía no cumple</span>
+            <span class="auth-err" role="alert" *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.invalid && !registerForm.get('password')?.hasError('filtrada')">Todavía no cumple</span>
+            <span class="auth-err" role="alert" *ngIf="registerForm.get('password')?.hasError('filtrada')">Apareció en filtraciones de otros sitios. Elegí otra.</span>
           </div>
 
           <div class="auth-field" [class.has-error]="registerForm.get('confirmPassword')?.touched && registerForm.hasError('passwordMismatch')">
