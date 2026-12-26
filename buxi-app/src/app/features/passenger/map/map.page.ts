@@ -2053,6 +2053,14 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     return this.selectedBus ? this.busOcupacion.get(this.selectedBus.bus_id) ?? null : null;
   }
 
+  // bus -> si tiene aire acondicionado, según lo marcó la empresa. Sin dato
+  // (la empresa no lo indicó) no hay entrada y la ficha no dice nada.
+  private busAire = new Map<string, boolean>();
+
+  get selectedBusAire(): boolean | null {
+    return this.selectedBus ? this.busAire.get(this.selectedBus.bus_id) ?? null : null;
+  }
+
   // Color de la ruta por bus, cacheado. Hace falta porque las dos fuentes de
   // ubicaciones no traen lo mismo: la carga inicial (getLatestLocations) viene
   // con el join a buses→rutas, pero el payload de Realtime es la fila cruda de
@@ -3398,6 +3406,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
         const color = b.color_bus || this.coloresEmpresa.get(b.empresa_id) || (b as any)?.ruta?.color;
         if (color) this.busColors.set(b.id, colorSeguro(color));
         if (esModeloBus(b.modelo_bus)) this.busModelo.set(b.id, b.modelo_bus);
+        if (typeof b.aire_acondicionado === 'boolean') this.busAire.set(b.id, b.aire_acondicionado);
         if (b.ruta_id) this.busRuta.set(b.id, b.ruta_id);
         if (b.empresa_id) this.busEmpresa.set(b.id, b.empresa_id);
         if (b.numero_unidad || b.placa) this.busEtiqueta.set(b.id, b.numero_unidad || b.placa);
@@ -3778,6 +3787,12 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy, ViewWillEnter,
     // Igual con el modelo: los puntos que llegan por Realtime no traen el bus.
     const modelo = location.bus?.modelo_bus;
     if (esModeloBus(modelo)) this.busModelo.set(location.bus_id, modelo);
+    // Igual con el aire acondicionado. Si la empresa lo desmarca, el próximo
+    // buses_en_vivo trae null y se borra.
+    if (datosBus && 'aire_acondicionado' in datosBus) {
+      if (typeof datosBus.aire_acondicionado === 'boolean') this.busAire.set(location.bus_id, datosBus.aire_acondicionado);
+      else this.busAire.delete(location.bus_id);
+    }
     if (this.busPedido === location.bus_id) setTimeout(() => this.seguirBusCompartido(location));
     this.busIcono.set(
       location.bus_id,

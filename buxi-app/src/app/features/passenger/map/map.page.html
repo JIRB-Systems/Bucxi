@@ -674,6 +674,10 @@
         <span class="bs-ocupa" *ngIf="selectedBusOcupacion as o" [class.bs-ocupa--lleno]="o === 'lleno'">
           <ion-icon [name]="o === 'lleno' ? 'people' : 'people-outline'" aria-hidden="true"></ion-icon>{{ o === 'lleno' ? 'Va lleno' : 'Con espacio' }}
         </span>
+        <!-- Lo que marcó la empresa. Sin dato no se dice nada. -->
+        <span class="bs-aire" *ngIf="selectedBusAire !== null">
+          <ion-icon name="snow-outline" aria-hidden="true"></ion-icon>{{ selectedBusAire ? 'Con aire' : 'Sin aire' }}<span class="bx-sr"> acondicionado</span>
+        </span>
       </span>
     </div>
 

@@ -618,7 +618,7 @@
                   <td data-label="Unidad">
                     <div class="celda-unidad">
                       <bx-placa [placa]="b.placa" [apagada]="b.estado==='inactivo'"></bx-placa>
-                      <span class="sub">{{ b.numero_unidad ? 'Unidad ' + b.numero_unidad + ' · ' : '' }}{{ b.capacidad || 40 }} plazas</span>
+                      <span class="sub">{{ b.numero_unidad ? 'Unidad ' + b.numero_unidad + ' · ' : '' }}{{ b.capacidad || 40 }} plazas{{ b.aire_acondicionado === true ? ' · con A/C' : b.aire_acondicionado === false ? ' · sin A/C' : '' }}</span>
                     </div>
                   </td>
                   <td data-label="Ruta">

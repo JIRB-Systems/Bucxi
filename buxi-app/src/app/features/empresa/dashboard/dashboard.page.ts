@@ -2703,6 +2703,7 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
         { text: b.chofer_id ? 'Cambiar chofer' : 'Asignar chofer', icon: 'person-outline', handler: () => { this.assignBusChofer(b); } },
         { text: 'Cambiar estado', icon: 'swap-horizontal-outline', handler: () => { this.cambiarEstadoBus(b); } },
         { text: 'Editar datos', icon: 'create-outline', handler: () => { this.editarBus(b); } },
+        { text: 'Aire acondicionado', icon: 'snow-outline', handler: () => { this.elegirAireBus(b); } },
         { text: 'Avisar un atraso a los pasajeros', icon: 'time-outline', handler: () => { this.avisarAtrasoDeBus(b); } },
         { text: 'Eliminar bus', icon: 'trash-outline', role: 'destructive', handler: () => { this.deleteBus(b); } },
         { text: 'Cancelar', role: 'cancel' },
@@ -2758,6 +2759,40 @@ export class EmpresaDashboardPage implements OnInit, OnDestroy {
         } catch (e: any) {
           logError('editar los datos del bus', e);
           this.showToast(e?.message || 'No se pudieron guardar los datos', 'danger');
+          return false;
+        }
+        await this.loadData();
+        return true;
+      } }],
+    });
+    await alert.present();
+  }
+
+  // Lo ve el pasajero en la ficha del bus. "Sin indicar" (como arranca todo
+  // bus) no le muestra nada.
+  async elegirAireBus(b: Bus) {
+    const actual = b.aire_acondicionado === true ? 'si' : b.aire_acondicionado === false ? 'no' : 'sin_dato';
+    const opciones = [
+      { v: 'si', t: 'Tiene aire acondicionado', valor: true },
+      { v: 'no', t: 'No tiene aire acondicionado', valor: false },
+      { v: 'sin_dato', t: 'Sin indicar', valor: null },
+    ];
+    const alert = await this.alertCtrl.create({
+      cssClass: 'buxi-alert',
+      header: `Aire acondicionado de ${b.placa}`,
+      message: 'Lo ven los pasajeros en la ficha del bus.',
+      inputs: opciones.map(o => ({ type: 'radio' as const, label: o.t, value: o.v, checked: actual === o.v })),
+      buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: 'Guardar', handler: async (v) => {
+        const elegida = opciones.find(o => o.v === v);
+        if (!elegida || v === actual) return true;
+        try {
+          await this.admin.updateBus(b.id, { aire_acondicionado: elegida.valor });
+          this.showToast(`${b.placa}: ${elegida.t.toLowerCase()}`);
+        } catch (e: any) {
+          logError('guardar el aire acondicionado del bus', e);
+          const msg = e?.message || '';
+          const sinColumna = /aire_acondicionado/.test(msg) && /(column|schema cache)/i.test(msg);
+          this.showToast(sinColumna ? 'Todavía no se puede guardar: falta actualizar la base de datos.' : (msg || 'No se pudo guardar'), 'danger');
           return false;
         }
         await this.loadData();

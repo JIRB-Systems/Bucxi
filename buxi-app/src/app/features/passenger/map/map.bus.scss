@@ -112,3 +112,14 @@
   ion-icon { font-size: 13px; }
   &--lleno { color: var(--bx-warning); background: var(--bx-warning-soft); }
 }
+// Aire acondicionado (lo marca la empresa): un dato del bus, no un estado,
+// así que va sin color.
+.bs-aire {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid var(--bx-line);
+  border-radius: var(--bx-r-pill);
+  font-size: 12px; font-weight: 700;
+  color: var(--bx-text-2);
+  ion-icon { font-size: 13px; }
+}

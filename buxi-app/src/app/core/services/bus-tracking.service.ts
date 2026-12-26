@@ -195,6 +195,8 @@ export class BusTrackingService implements OnDestroy {
         // esa migración llegan undefined y el mapa sigue con el de la flota.
         color_bus: f.bus_color ?? null,
         modelo_bus: f.modelo ?? null,
+        // Desde 20261225182632. Antes llega undefined: la ficha no dice nada.
+        aire_acondicionado: f.aire_acondicionado ?? null,
         ruta: f.ruta_id ? { nombre: f.ruta_nombre, color: f.ruta_color } : undefined,
         empresa: { nombre: f.empresa_nombre, color_bus: f.empresa_color },
       } as any,

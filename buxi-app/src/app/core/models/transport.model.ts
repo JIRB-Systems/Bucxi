@@ -70,6 +70,8 @@ export interface Bus {
   // (empresas.color_bus / empresas.modelo_bus).
   color_bus?: string | null;
   modelo_bus?: string | null;
+  // Lo marca la empresa. null = no lo indicó y el pasajero no ve nada.
+  aire_acondicionado?: boolean | null;
   ruta?: Ruta;
   empresa?: Empresa;
   chofer?: { nombre_completo: string } | null;
